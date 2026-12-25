@@ -452,7 +452,7 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
   <div class="lb-nav"><button id="back">Previous</button><a id="go">View frame</a><button id="forward">Next</button></div>
 </dialog>
 <div id="notify" role="status"></div>
-<dialog id="music-panel" aria-labelledby="music-title">
+<dialog id="music-panel" data-recordings="%7B%22eclipse%22%3A%22live%22%2C%22blue%22%3A%22live%22%2C%22score%22%3A%22live%22%7D" aria-labelledby="music-title">
  <header><h2 id="music-title">Music</h2>
   <button id="music-close" type="button" aria-label="Close music" autofocus><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M2 2L18 18M18 2L2 18" stroke="currentColor" stroke-width="1.8"/></svg></button>
  </header>
@@ -528,17 +528,58 @@ for (const [j,list] of palettes.entries()) {
   });
 }
 for(const p of places)p.frames.sort((a,b)=>choiceSlots.indexOf(a.id)-choiceSlots.indexOf(b.id));
+// Only move the positions on the sphere. Keep IDs, links, captions, and pairs
+// in their permanent order, including while the streamed thumbnails arrive.
+const initialYaw=.09;
+function arrangeGlobe(){
+  const positions=frames.map(({band,k,lat,lon,halfW,halfH},slot)=>({band,k,lat,lon,halfW,halfH,slot}));
+  const depth=p=>cos(p.lat)*cos(p.lon+initialYaw);
+  const nearest=positions.slice().sort((a,b)=>depth(b)-depth(a));
+  const key='dz.globe.v1';
+  let previous=[];
+  try{
+    const ids=JSON.parse(sessionStorage.getItem(key));
+    if(Array.isArray(ids)&&ids.length===frames.length)previous=ids;
+  }catch{}
+  const lastFront=new Set(nearest.slice(0,12).map(p=>previous[p.slot]));
+  const bag=frames.slice();
+  for(let j=bag.length-1;j>0;j--){
+    const i=floor(Math.random()*(j+1));
+    [bag[j],bag[i]]=[bag[i],bag[j]];
+  }
+  const slots=[],seenPlaces=new Set();
+  for(const [rank,pos] of nearest.entries()){
+    const {band,k,slot}=pos;
+    const adjacent=[-1,1].map(d=>slots[band.start+mod(k+d,band.n)]?.place);
+    // Give the opening close-ups new photos and different destinations.
+    const eligible=t=>t.id!==previous[slot]&&(rank>=12||!lastFront.has(t.id));
+    let i=bag.findIndex(t=>eligible(t)&&!adjacent.includes(t.place)&&(rank>=12||!seenPlaces.has(t.place)));
+    if(i<0)i=bag.findIndex(eligible);
+    const [tile]=bag.splice(max(0,i),1);
+    slots[slot]=tile;
+    seenPlaces.add(tile.place);
+    // The last remaining tile may have landed on its old position.
+    if(i<0){
+      const other=nearest[rank-1].slot;
+      [slots[slot],slots[other]]=[slots[other],slots[slot]];
+    }
+  }
+  slots.forEach((tile,slot)=>Object.assign(tile,positions[slot]));
+  try{sessionStorage.setItem(key,JSON.stringify(slots.map(t=>t.id)))}catch{}
+  return slots;
+}
+const globeSlots=arrangeGlobe();
 const stage=$('#stage'), signature=$('#signature'), caption=$('#caption');
 const sheet=$('#sheet'), toggle=$('#toggle'), menu=$('#menu');
 let canvas=$('canvas');
 let W=0,H=0,dpr=1,focal=0,frameRenderer=null;
-let yaw=.09, pitch=0, speedX=0,speedY=0,clockStart=0;
+let yaw=initialYaw, pitch=0, speedX=0,speedY=0,clockStart=0;
 let active=null,hover=-1,hoverMix=0,light=-1,focus=0,travel=0;
 let scene={spin:0,tilt:0,distance:0,zoom:0,blur:0,fade:1,flat:0};
 let inGallery=true,drag=null,menuVisible=false,runId=0;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const fromCSS=c=>[1,3,5].map(x=>parseInt(c.slice(x,x+2),16)/255);
-const frameAt=(tile,offset)=>frames[tile.band.start+mod(tile.k+offset,tile.band.n)];
+const frameAt=(tile,offset)=>globeSlots[tile.band.start+mod(tile.k+offset,tile.band.n)];
 function sizes(){
   const phone=W<810, narrow=W/H<.85;
   const width=phone?W*.62:W*.51;
@@ -560,7 +601,7 @@ function pick(x,y) {
   const lon=atan2(dx*t,z)-scene.spin;
   const band=bands[round(lat/pitchStep)+3];
   if (!band) return;
-  const tile=frames[band.start+mod(round(lon/band.step),band.n)];
+  const tile=globeSlots[band.start+mod(round(lon/band.step),band.n)];
   const u=abs(wrap(lon-tile.lon))-tile.halfW,v=abs(lat-tile.lat)-tile.halfH;
   if(hypot(max(0,u+.016),max(0,v+.016))<=.016) return tile;
 }
@@ -584,6 +625,7 @@ function createGlobe(gl) {
   layout(location=0) in vec2 point;
   layout(location=1) in vec4 patchData;
   layout(location=4) in float centerX;
+  layout(location=5) in float slot;
   layout(location=2) in vec4 color0;
   layout(location=3) in vec4 color1;
   uniform vec2 screen;
@@ -595,8 +637,8 @@ function createGlobe(gl) {
   flat out vec3 tone0,tone1;
   flat out float opacity,rounding,layer,aspect,originalRatio,highlight,offsetX;
   void main(){
-    float id=float(gl_InstanceID), k=id-selection.y;
-    float shift=mod(id-selection.x-selection.w+selection.z*.5,selection.z)-selection.z*.5;
+    float id=float(gl_InstanceID), k=slot-selection.y;
+    float shift=mod(slot-selection.x-selection.w+selection.z*.5,selection.z)-selection.z*.5;
     float flatness=light.z;
     bool lift=(k>=0. && k<selection.z && abs(shift)<2. && selection.x>=0.);
     if ((pass==2 && !lift) || (pass!=2 && flatness>0. && (lift || flatness>=.99999))){
@@ -739,6 +781,7 @@ function createGlobe(gl) {
   }
   attribute(0,2,verts,0);
   attribute(4,1,frames.map(f=>f.center),1);
+  attribute(5,1,frames.map(f=>f.slot),1);
   attribute(1,4,frames.flatMap(f=>[f.lon,f.lat,f.halfW,f.halfH]),1);
   const primary=attribute(2,4,frames.flatMap(f=>[...fromCSS(f.colors[0]),f.ratio]),1);
   const secondary=attribute(3,4,frames.flatMap(f=>[...fromCSS(f.colors[1]),-1]),1);
@@ -846,7 +889,7 @@ function createGlobe(gl) {
     gl.uniform2f(u.screen,W,H);
     gl.uniform3f(u.light,light,hoverMix*.29,q.flat);
     gl.uniform1i(u.photos,1);
-    gl.uniform4f(u.selection,active?.id??-1,active?.band.start||0,active?.band.n||1,travel);
+    gl.uniform4f(u.selection,active?.slot??-1,active?.band.start||0,active?.band.n||1,travel);
     const [cw,ch,sw,sh,x]=sizes();
     gl.uniform4f(u.box,cw,ch,sw,sh);gl.uniform1f(u.edge,x);
     gl.enable(gl.CULL_FACE);
@@ -1050,7 +1093,7 @@ function setReady(yes){
   if(ready!==yes){stage.classList.toggle('ready',yes);ready=yes}
 }
 function reset(replay=false){
-  yaw=.09;pitch=speedX=speedY=focus=hoverMix=travel=shiftGoal=kinetic=0;
+  yaw=initialYaw;pitch=speedX=speedY=focus=hoverMix=travel=shiftGoal=kinetic=0;
   light=hover=-1;active=drag=mouse=null;
   clockStart=0;lastInput=0;previousTime=0;
   intro=!motion.matches||replay;forceIntro=replay;
@@ -1570,7 +1613,8 @@ if(musicDialog){
   try{automatic.checked=localStorage.getItem('dz.autoplay')!=='off'}catch{}
   automatic.onchange=()=>{
     try{localStorage.setItem('dz.autoplay',automatic.checked?'on':'off')}catch{}
-    if(!automatic.checked)blocked=false;
+    if(!automatic.checked){blocked=false;player.autoplay=false}
+    else if(versions[mix]&&player.paused)listen(true);
   };
   function say(text,error=false){
     message.textContent=text;message.classList.toggle('problem',error);
@@ -1611,10 +1655,10 @@ if(musicDialog){
 
   }
   function pause(){
-    ++ticket;blocked=false;player.pause();say('Paused · '+editions.get(mix).textContent);refresh();
+    ++ticket;blocked=false;player.autoplay=false;player.pause();say('Paused · '+editions.get(mix).textContent);refresh();
   }
   function select(key){
-    ++ticket;blocked=false;mix=key;revision++;
+    ++ticket;blocked=false;player.autoplay=false;mix=key;revision++;
     if(versions[key])player.src='https://dzabroad.daz005.chatgpt.site/shared/music/'+key+'?v='+encodeURIComponent(versions[key]);
     else{player.removeAttribute('src');player.load()}
     say('');refresh();
@@ -1650,12 +1694,25 @@ if(musicDialog){
     if(!first){refresh();return}
     try{localStorage.setItem('dz.lastOpen',first)}catch{}
     select(first);
-    if(automatic.checked)listen(true);
+    if(automatic.checked){
+      player.autoplay=true;
+      listen(true);
+    }
   }
   player.crossOrigin='anonymous';player.preload='auto';
   player.onplay=player.onpause=player.onvolumechange=refresh;
-  player.onplaying=()=>{if(box.open&&playing&&!slideSession)joinSync()};
-  player.onerror=()=>{if(versions[mix]&&slideSession)releaseSync()};
+  player.onplaying=()=>{
+    blocked=false;player.autoplay=false;say('');
+    if(box.open&&playing&&!slideSession)joinSync();
+  };
+  player.onerror=()=>{
+    if(!versions[mix])return;
+    if(slideSession)releaseSync();
+    // A track can be removed between page loads. Refresh the list on demand.
+    player.autoplay=false;
+    retry.hidden=false;
+    say('Music unavailable. Select another version or try again.',true);
+  };
   player.onended=()=>{
     const key=nextVersion(mix);
     if(!key)return;
@@ -1683,11 +1740,15 @@ if(musicDialog){
   // Audible autoplay may require a real gesture. Do not override an explicit pause.
   function startIfBlocked(event){
     if(!blocked||!automatic.checked||!event.isTrusted||event.metaKey||event.ctrlKey||event.altKey)return;
+    if(event.type==='pointerdown'&&event.pointerType!=='mouse')return;
+    if(event.button>0)return;
     if(event.target.closest?.('#sound-toggle,#slide-sound,#music-panel'))return;
     if(event.type==='keydown'&&['Escape','Shift','Tab','Control','Meta','Alt'].includes(event.key))return;
     listen(true);
   }
-  for(const type of ['pointerup','click','keydown'])document.addEventListener(type,startIfBlocked,true);
+  for(const type of ['pointerdown','pointerup','touchend','click','keydown']){
+    document.addEventListener(type,startIfBlocked,{capture:true,passive:true});
+  }
   async function request(path=''){
     const response=await fetch('https://dzabroad.daz005.chatgpt.site/shared/music'+path,{credentials:'omit',cache:'no-store'});
     if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Reload the gallery and try again.');
@@ -1704,8 +1765,8 @@ if(musicDialog){
     retry.hidden=true;
     try{start(await request())}catch{say('Could not load your music.',true);retry.hidden=false}
   };
-  
-  retry.onclick();
+  const available=JSON.parse(decodeURIComponent(musicDialog.dataset.recordings));
+  if(available)start(available);else retry.onclick();
 }
 
 function setMenu(value){
@@ -2042,7 +2103,7 @@ if(!inGallery || active)refreshGallery();
 else{
   // Wait for an initial set of actual portraits before showing the sphere.
   runId&&cancelAnimationFrame(runId);runId=0;
-  const lead=choiceSlots.slice(0,12).map(id=>frames[id]);
+  const lead=orderedFrames().slice(0,12);
   let shown=false;
   function reveal(){
     if(shown)return;
