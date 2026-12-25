@@ -9,7 +9,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>DZ Abroad — Derek Zhu, 2024–2026</title>
-<meta name="description" content="Explore a spherical travel journal, orbit its frames or browse the trips by destination.">
+<meta name="description" content="Spin a globe of 126 travel portraits from 49 destinations, or watch Derek Zhu’s travels unfold to the beat of an original score.">
+<link rel="canonical" href="https://djzdalick2.github.io/dzabroad/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DZ Abroad">
+<meta property="og:title" content="DZ Abroad — An interactive travel journal by Derek Zhu">
+<meta property="og:description" content="Spin a globe of 126 portraits from 49 destinations. Each visit reshuffles the photos, and the slideshow follows the beat of an original score.">
+<meta property="og:url" content="https://djzdalick2.github.io/dzabroad/">
+<meta property="og:image" content="https://dzabroad.daz005.chatgpt.site/dz-abroad-cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="DZ Abroad by Derek Zhu. Three portraits on the Sorrento coast, at Kyoto’s torii gates, and beside Lake Lucerne.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='15' ry='8' fill='white' stroke='black' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4'/%3E%3C/svg%3E">
 <style>
 /* Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
@@ -149,6 +161,7 @@ canvas:active{cursor:grabbing}
 #sheet>article{animation:rise .42s cubic-bezier(.2,.75,.25,1) both}
 @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 .display{font-size:12.5vw;letter-spacing:-.045em;line-height:.95;margin:6.25vw 0;overflow-wrap:anywhere}
+@media(min-width:810px){#about .display{font-size:min(12.5vw,19vh);margin:min(6.25vw,6.25vh) 0}}
 .table-row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:center;padding:10px 0}
 .table-row span:nth-child(2){grid-column:span 4}
 .table-row span:nth-child(3){grid-column:span 2}
@@ -159,7 +172,10 @@ a.table-row:hover span,a.table-row:focus-visible span{color:white;background:var
 a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{justify-self:end}
 #index-preview{position:fixed;left:0;top:0;width:min(18vw,250px);aspect-ratio:.78;z-index:4;pointer-events:none;opacity:0;transition:opacity .16s;will-change:transform}
 #about .columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
-#about .lead{grid-column:span 6;font-size:clamp(1.5rem,3.25vw,4rem);line-height:1.02;letter-spacing:-.045em;text-wrap:balance}
+#about .project{grid-column:span 6}
+#about .lead{font-size:clamp(1.5rem,3.25vw,4rem);line-height:1.02;letter-spacing:-.045em;text-wrap:balance}
+#about .byline{font-size:.875rem;letter-spacing:-.015em;margin-bottom:18px}
+#about .story{margin-top:22px;font:400 clamp(17px,1.45vw,22px)/1.42 "Helvetica Neue",Arial,sans-serif;text-transform:none;letter-spacing:-.018em;max-width:51ch;text-wrap:pretty}
 #about .copy{grid-column:8/span 4;font-size:1rem;line-height:1.18;letter-spacing:-.012em;max-width:34rem}
 .copy p{margin:0 0 24px}
 .copy a,.copy button{text-decoration:underline;text-underline-offset:.16em}
@@ -426,13 +442,18 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
   <article id="about" hidden>
    <h1 class="display">Info</h1>
    <div class="columns">
-    <p class="lead">126 travel portraits across 49 destinations, from the South Coast of Iceland to the North Shore of Oʻahu.</p>
+    <div class="project">
+     <p class="byline">DZ Abroad · Derek Zhu</p>
+     <p class="lead">126 travel portraits across 49 destinations, from the South Coast of Iceland to the North Shore of Oʻahu.</p>
+     <p class="story">I wanted to shuffle my travels like a playlist. I designed DZ Abroad as a globe you can spin, with a different set of portraits at the center each time you visit.</p>
+     <p class="story">The slideshow pairs 15 portraits with musical peaks across three versions of the original score, <em>The Light We Took Home</em>. In <em>Eclipse</em>, the Edinburgh skyline appears right as the bass drops.</p>
+    </div>
     <div class="copy">
-     <p>Open Collection to see all photos or browse by destination. Select Alternate on a portrait to see another take, then Main to return.</p>
-     <p>Slideshow follows the music. Choose a version in Music or tap Play music if the gallery opens quietly. Swipe or use the arrows to browse.</p>
+     <p>Drag to spin the globe. Open a portrait and select Alternate for another take. Swipe or use the arrows to browse.</p>
+     <p>Choose a score in Music, then start Slideshow. If the gallery opens quietly, tap Play music.</p>
      
      
-     <p>Drag to turn the globe. Select a frame to open it, then swipe or use the arrow keys to browse. Press Escape to return. Select DZ Abroad to restart the intro.</p>
+     <p>Browse by destination in Collection. Select DZ Abroad to restart the intro.</p>
      <nav><a class="text-link" href="#trips">Browse trips</a><button class="text-link" type="button" id="number-toggle" aria-controls="photo-labels">Show numbers</button>
       <button class="text-link" type="button" id="drift-toggle">Pause drift</button>
       </nav>
@@ -531,6 +552,13 @@ for(const p of places)p.frames.sort((a,b)=>choiceSlots.indexOf(a.id)-choiceSlots
 // Only move the positions on the sphere. Keep IDs, links, captions, and pairs
 // in their permanent order, including while the streamed thumbnails arrive.
 const initialYaw=.09;
+// Use visible photo numbers so highlights stay paired with their captions.
+// The six central frames favor clear portraits. The next six give them context.
+const openingPortraits=new Set(['#008','#009','#011','#013','#017','#021','#024','#029',
+  '#034','#039','#052','#055','#073','#077','#112','#123']);
+const travelScenes=new Set(['#001','#002','#003','#005','#016','#023','#026','#031',
+  '#033','#050','#053','#056','#057','#058','#059','#067','#068','#080','#081',
+  '#094','#097','#100','#108','#115','#116','#118','#119','#127']);
 function arrangeGlobe(){
   const positions=frames.map(({band,k,lat,lon,halfW,halfH},slot)=>({band,k,lat,lon,halfW,halfH,slot}));
   const depth=p=>cos(p.lat)*cos(p.lon+initialYaw);
@@ -553,7 +581,11 @@ function arrangeGlobe(){
     const adjacent=[-1,1].map(d=>slots[band.start+mod(k+d,band.n)]?.place);
     // Give the opening close-ups new photos and different destinations.
     const eligible=t=>t.id!==previous[slot]&&(rank>=12||!lastFront.has(t.id));
-    let i=bag.findIndex(t=>eligible(t)&&!adjacent.includes(t.place)&&(rank>=12||!seenPlaces.has(t.place)));
+    const fresh=t=>eligible(t)&&!adjacent.includes(t.place)&&(rank>=12||!seenPlaces.has(t.place));
+    const central=abs(pos.lat)<=pitchStep&&abs(wrap(pos.lon+initialYaw))<band.step;
+    const shortlist=central?openingPortraits:rank<12?travelScenes:null;
+    let i=shortlist?bag.findIndex(t=>shortlist.has(t.ref)&&fresh(t)):-1;
+    if(i<0)i=bag.findIndex(fresh);
     if(i<0)i=bag.findIndex(eligible);
     const [tile]=bag.splice(max(0,i),1);
     slots[slot]=tile;
