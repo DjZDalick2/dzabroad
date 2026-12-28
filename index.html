@@ -405,6 +405,18 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
 @media(max-height:500px){#sound-timeline{bottom:-11px}}
 
 </style>
+<style>
+#lightbox.film-mode{background:#0b0b0b;color:#f7f6f1;--ink:#f7f6f1}
+#lightbox.film-mode #sound-timeline .rail{background:#434343}
+#lightbox.film-mode #sound-timeline .marks i{background:#aaa}
+#lightbox.film-mode .muted{color:#a8a8a8}
+#cinema{grid-area:1/1;width:100%;height:100%;min-width:0;min-height:0;pointer-events:none}
+#lightbox:not(.in-film) :is(#cinema,#skip-intro),#lightbox.in-film :is(#compare,#go,#number .ref){display:none}
+#lightbox.in-film #expanded{visibility:hidden}
+#lightbox.in-film #detail h2{font-size:clamp(13px,1.1vw,18px);letter-spacing:.04em}
+#lightbox.in-film #detail p{font-size:11px}
+#lightbox.in-film #slide-sound{margin-left:0}
+</style>
 </head>
 <body>
 <header id="top">
@@ -465,12 +477,13 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
  </div>
  <div id="index-preview" class="blank" aria-hidden="true"></div>
 </main>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs id="looks"></defs></svg>
 <dialog id="lightbox" aria-label="Collection">
   <div class="lb-top"><span id="number" aria-live="polite" aria-atomic="true"><span class="ref"></span></span>
     <div class="lb-actions"><button id="compare" hidden>Alternate</button><button id="play" type="button" aria-keyshortcuts="Space">Play</button></div><button id="done">Close</button></div>
-  <div id="slide-photo"><img id="expanded" alt=""><div id="slide-meter" hidden><span></span></div></div>
+  <div id="slide-photo"><canvas id="cinema" aria-hidden="true"></canvas><img id="expanded" alt=""><div id="slide-meter" hidden><span></span></div></div>
   <div id="detail"><h2></h2><p class="muted"></p></div>
-  <div class="lb-nav"><button id="back">Previous</button><a id="go">View frame</a><button id="forward">Next</button></div>
+  <div class="lb-nav"><button id="back">Previous</button><a id="go">View frame</a><button id="skip-intro">Skip opening</button><button id="forward">Next</button></div>
 </dialog>
 <div id="notify" role="status"></div>
 <dialog id="music-panel" data-recordings="%7B%22eclipse%22%3A%22live%22%2C%22blue%22%3A%22live%22%2C%22score%22%3A%22live%22%7D" aria-labelledby="music-title">
@@ -523,7 +536,7 @@ const mix=(a,b,f)=>a+(b-a)*f;
 const mod=(n,d)=>((n%d)+d)%d;
 const wrap=a=>mod(a+PI,2*PI)-PI;
 const smooth=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)};
-const choiceSlots=[52,122,50,53,28,96,48,75,29,76,97,73,42,117,18,98,8,59,65,78,55,87,44,61,21,31,4,81,0,1,85,125,14,33,102,114,80,67,40,12,93,57,9,34,10,70,37,72,71,15,79,115,47,112,119,111,74,86,107,104,116,68,39,95,56,113,108,100,62,118,109,6,64,11,13,35,43,30,58,83,3,25,5,99,66,101,90,89,88,36,27,19,91,84,45,46,54,16,123,7,106,20,17,92,41,82,69,120,2,124,22,110,94,60,38,32,105,24,26,121,49,77,23,103,63,51],details=[["8 Apr 2026","Derek looks sideways above straight rows of red tulips under blue sky.","Lisse, Netherlands"],["19 Apr 2026","White bell towers above the blue caldera in Oia.","Oia, Santorini"],["2 Apr 2026","Derek grins with his camera in his lap in a gondola above the snow.","Grindelwald, Switzerland"],["25 Nov 2026","Derek in a white shirt and tie under the red and blue Vogue marquee.","Vogue Theatre, San Francisco"],["14 Apr 2026","Derek laughs as he sits in an arched stone opening with the sea just behind him.","Old Venetian Harbour, Chania"],["18 May 2026","Chalk cliffs curve around a pale strip of sea beneath a broken sky.","Seven Sisters, East Sussex"],["9 Apr 2026","Derek sits at the center of a bench between two sloping banks of windows.","Cube Houses, Rotterdam"],["28 Mar 2026","Derek smiles in a black cowboy hat above the busy Grand Canal.","Grand Canal, Venice"],["5 May 2026","Derek smiles in a dark blazer between rows of red seats beneath an ornate theatre balcony.","Novello Theatre, London"],["3 Apr 2026","Snow-covered tracks run toward the Alps on Mount Rigi.","Mount Rigi, Switzerland"],["12 Apr 2026","Derek leans on a railing above the cliffs and the bay.","Vico Equense, Sorrento Peninsula"],["25 Mar 2026","Looking straight up through a circle of columns at the coffered dome.","Vatican Museums, Vatican City"],["28 May 2025","Derek smiles in a deep red kimono between rows of vermilion gates.","Kyoto, Japan"],["17 Apr 2026","Travel portrait in Mykonos","Mykonos, Greece"],["8 Dec 2026","Holding up a bowl of poke in Honolulu.","Honolulu, Oʻahu"],["10 Dec 2024","Travel portrait in South Coast","South Coast, Iceland"],["31 Mar 2026","Derek smiles in an open white shirt on a terrace overlooking the lake.","Tremezzo, Lake Como"],["30 Dec 2024","Travel portrait in Paris","Paris, France"],["22 May 2025","Derek laughs over his shoulder by the water at Tokyo DisneySea.","Tokyo DisneySea, Japan"],["27 Mar 2026","Travel portrait in Pisa","Pisa, Italy"],["9 Aug 2024","Travel portrait in Guilin","Guilin, China"],["21 Apr 2026","Derek leans against a stone wall on a cobbled lane below the mountains.","Stari Bar, Montenegro"],["28 Jan 2025","Derek smiles in a white shirt in a narrow sunlit street.","Costa Brava, Spain"],["8 Dec 2026","Travel portrait in Waikīkī","Waikīkī, Oʻahu"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["20 Jan 2025","Travel portrait in Edinburgh","Edinburgh, United Kingdom"],["13 Mar 2026","A palm casts a sharp shadow across the sand below the balloon at CocoCay.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Travel portrait in Osaka","Osaka, Japan"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["6 Jun 2025","Derek looks out between tall windows over Hong Kong.","Hong Kong, China"],["11 Mar 2026","Derek smiles in sunglasses in front of breaking waves on the rocky coast.","Cozumel, Mexico"],["23 Dec 2024","Travel portrait in Nottingham","Nottingham, United Kingdom"],["27 Jan 2025","Derek folds his arms under the warm glow of stained glass.","Sagrada Família, Barcelona"],["6 Apr 2026","A portrait beside a stained glass window and red curtain.","Antwerp, Belgium"],["7 Apr 2026","Derek lifts his camera in front of a wall of sunflowers.","Van Gogh Museum, Amsterdam"],["29 May 2025","Derek holds up a platter of marbled beef with a broad grin.","Kobe, Japan"],["9 Dec 2024","Travel portrait in Reykjavík","Reykjavík, Iceland"],["27 Apr 2026","Derek grins in a blue blazer beneath a row of red brick arches.","Liverpool, United Kingdom"],["3 Apr 2026","Derek smiles in sunglasses on deck with blue water and the Alps behind him.","Lake Lucerne, Switzerland"],["16 Apr 2026","Travel portrait in Kuşadası","Kuşadası, Türkiye"],["26 Jan 2025","Derek smiles in a blue jacket beside a city overlook.","Madrid, Spain"],["12 Apr 2026","Derek stands between the ruins on a wide street in Pompeii.","Pompeii, Italy"],["26 May 2025","Derek reaches up to balance a stone at the summit of a lakeside cairn.","Fuji Five Lakes, Japan"],["5 Jul 2024","Derek laughs in front of a black and white photograph.","Guangzhou, China"],["6 Dec 2026","Derek smiles under his cap during a break under the palms.","Haleʻiwa Aliʻi Beach Park, Oʻahu"],["25 Mar 2026","Late light catches the arches and old brickwork of the Roman Forum.","Roman Forum, Rome"],["31 May 2025","Derek reaches toward a deer in Nara Park.","Nara Park, Japan"],["30 Dec 2024","Derek stands beneath the high vaulted ceiling of a museum gallery.","Paris, France"],["17 Apr 2026","Derek smiles as a wave breaks against the Mykonos waterfront.","Mykonos, Greece"],["6 Dec 2026","Travel portrait in North Shore","North Shore, Oʻahu"],["24 May 2025","Derek grins at the camera with his arms folded high above the lights of Shibuya.","Shibuya Scramble Square, Tokyo"],["27 Mar 2026","Derek smiles in front of the Leaning Tower of Pisa.","Piazza dei Miracoli, Pisa"],["31 Dec 2024","Derek in sunglasses under the Eiffel Tower on the Champ de Mars.","Champ de Mars, Paris"],["21 Apr 2026","Derek turns toward the camera on a cobbled lane in Stari Bar.","Stari Bar, Montenegro"],["28 Jan 2025","Travel portrait in Costa Brava","Costa Brava, Spain"],["21 Jan 2025","Derek stretches his arms out in the evening light above the city.","Edinburgh, United Kingdom"],["19 Apr 2026","Derek looking out across the caldera from a whitewashed rooftop in Oia.","Oia, Santorini"],["2 Apr 2026","A blue gondola climbs through the snow above Grindelwald.","Grindelwald, Switzerland"],["9 Apr 2026","Yellow Cube Houses meet above a group of planters in Rotterdam.","Cube Houses, Rotterdam"],["13 Mar 2026","Derek strides through shallow water beside a white sand beach.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Derek laughs as he sits on a red mushroom in front of a castle.","Universal Studios Japan, Osaka"],["26 Mar 2026","Derek looks over his shoulder above the terracotta rooftops of Florence.","Florence, Italy"],["8 Dec 2026","A smile at water level, with the Waikīkī skyline beyond the waves.","Waikīkī, Oʻahu"],["5 Jun 2025","Derek points across the waterfront at the Hong Kong skyline at sunset.","Hong Kong, China"],["25 May 2025","Derek smiles in a checked shirt with the mountain silhouetted behind him.","Fuji Five Lakes, Japan"],["28 Jan 2025","Derek smiles beneath the red brick arch in the afternoon sun.","Arc de Triomf, Barcelona"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["1 Jan 2025","Travel portrait in Paris","Paris, France"],["6 Jun 2025","Derek smiles beside the entrance to the Picasso exhibition.","Hong Kong, China"],["5 May 2026","Wearing a dark blazer and a cowboy hat outside the National Theatre.","London, United Kingdom"],["8 Dec 2026","Travel portrait in Honolulu","Honolulu, Oʻahu"],["7 Apr 2026","Derek smiles beside a painting in Amsterdam’s Museum Quarter.","Museum Quarter, Amsterdam"],["28 Mar 2026","Derek laughs in a black hat beside the white stone bridge.","Rialto Bridge, Venice"],["1 Jun 2025","Derek stands beside the canal and bright signs in Dōtonbori.","Dōtonbori, Osaka"],["6 Apr 2026","Derek smiles and holds out a waffle with cream under a gilded clock.","Antwerpen-Centraal"],["28 Jan 2025","Derek smiles across a table of tapas under two paintings.","Barcelona, Spain"],["8 Apr 2026","Pink and white tulips fill the frame at Keukenhof.","Keukenhof, Lisse"],["7 Dec 2026","Derek looks back with a smile as a wave reaches his ankles at dusk.","Waikīkī, Oʻahu"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["4 May 2026","Travel portrait in London","London, United Kingdom"],["28 Jan 2025","Derek looks through a stone doorway at the sunlit Mediterranean.","Costa Brava, Spain"],["10 Dec 2024","Derek smiles in a red parka and sunglasses beside a waterfall.","South Coast, Iceland"],["31 May 2025","Derek beams as he holds up a long tray of sushi.","Osaka, Japan"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["9 Aug 2024","Steep green karst peaks above the river near Guilin.","Guilin, China"],["8 Dec 2026","Travel portrait in Honolulu","Honolulu, Oʻahu"],["14 Apr 2026","A stone arch frames the sea in Chania.","Old Venetian Harbour, Chania"],["1 Jan 2025","Derek stands in sunglasses beneath the curved glass roof of a walkway.","Paris, France"],["22 May 2025","Smiling in sunglasses on the waterfront at Tokyo DisneySea.","Tokyo, Japan"],["26 Jan 2025","Travel portrait in Madrid","Madrid, Spain"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["4 May 2026","Smiling over dinner in the West End.","London, United Kingdom"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["1 Jun 2024","Colored lights on Canton Tower disappear into low clouds.","Guangzhou, China"],["8 Dec 2026","Travel portrait in Waikīkī","Waikīkī, Oʻahu"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["9 Aug 2024","Derek watches the mountains from the railing of a boat in Guilin.","Guilin, China"],["20 Jan 2025","Travel portrait in Edinburgh","Edinburgh, United Kingdom"],["6 Dec 2026","Swimmers seen from below the surface off the North Shore of Oʻahu.","North Shore, Oʻahu"],["21 Apr 2026","Derek smiles in a blue shirt on a terrace overlooking the mountains.","Stari Bar, Montenegro"],["28 Jan 2025","Derek looks over his shoulder with a smile beneath a red evening sky.","Costa Brava, Spain"],["25 Nov 2026","Derek smiles across the table as two miniature cones meet for a toast.","Sorrel, San Francisco"],["8 Dec 2026","Derek smiles in a hooded jacket on a palm-lined street after the rain.","Waikīkī, Oʻahu"],["31 Mar 2026","Derek stands above Lake Como with wooded mountains across the water.","Lenno, Lake Como"],["30 May 2025","Travel portrait in Osaka","Osaka, Japan"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["22 May 2025","Travel portrait in Tokyo","Tokyo, Japan"],["8 Dec 2026","Derek surfing with arms extended in the afternoon light in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["28 Mar 2026","Derek smiles over a pasta lunch in a sunny Venetian square.","Santa Croce, Venice"],["28 May 2025","Derek smiles in a deep red kimono in a clearing between vermilion gates.","Kyoto, Japan"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["30 May 2025","Derek smiles under a yellow question block against a red checkered wall.","Universal Studios Japan, Osaka"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["28 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["25 May 2025","Derek jumps in a white shirt and sunglasses at a busy crossing.","Tokyo, Japan"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["23 May 2025","Travel portrait in Tokyo","Tokyo, Japan"],["7 Dec 2026","Derek in a black Arc’teryx shell above the ocean at Diamond Head in the morning.","Diamond Head, Oʻahu"],["1 Apr 2026","Derek in a pink Arc’teryx shell overlooking Lake Thun and the mountains.","Spiez, Switzerland"],["20 Jan 2025","Derek in a bright blue Arc’teryx jacket under the glass roof of the National Museum of Scotland.","National Museum of Scotland, Edinburgh"],["3 Apr 2026","A quiet jetty and dark mountain ridges reflected in Lake Lucerne.","Lake Lucerne, Switzerland"],["31 Dec 2025","Derek smiles in a light blue Arc’teryx jacket in front of the Universal Studios globe.","Universal Studios Hollywood"],["30 Dec 2025","Derek wears a light blue Arc’teryx shell among the white lampposts at LACMA.","Urban Light, Los Angeles"]];
+const choiceSlots=[52,122,50,53,28,96,48,75,29,76,97,73,42,117,18,98,8,59,65,78,55,87,44,61,21,31,4,81,0,1,85,125,14,33,102,114,80,67,40,12,93,57,9,34,10,70,37,72,71,15,79,115,47,112,119,111,74,86,107,104,116,68,39,95,56,113,108,100,62,118,109,6,64,11,13,35,43,30,58,83,3,25,5,99,66,101,90,89,88,36,27,19,91,84,45,46,54,16,123,7,106,20,17,92,41,82,69,120,2,124,22,110,94,60,38,32,105,24,26,121,49,77,23,103,63,51],details=[["8 Apr 2026","Derek looks sideways above straight rows of red tulips under blue sky.","Lisse, Netherlands"],["19 Apr 2026","White bell towers above the blue caldera in Oia.","Oia, Santorini"],["2 Apr 2026","Derek grins with his camera in his lap in a gondola above the snow.","Grindelwald, Switzerland"],["25 Nov 2026","Derek in a white shirt and tie under the red and blue Vogue marquee.","Vogue Theatre, San Francisco"],["14 Apr 2026","Derek walks up the stone steps along the harbor with his hat in hand.","Old Venetian Harbour, Chania"],["18 May 2026","Chalk cliffs curve around a pale strip of sea beneath a broken sky.","Seven Sisters, East Sussex"],["9 Apr 2026","Derek sits at the center of a bench between two sloping banks of windows.","Cube Houses, Rotterdam"],["28 Mar 2026","Derek smiles in a black cowboy hat above the busy Grand Canal.","Grand Canal, Venice"],["5 May 2026","Derek smiles in a dark blazer between rows of red seats beneath an ornate theatre balcony.","Novello Theatre, London"],["3 Apr 2026","Snow-covered tracks run toward the Alps on Mount Rigi.","Mount Rigi, Switzerland"],["12 Apr 2026","Derek leans on a railing above the cliffs and the bay.","Vico Equense, Sorrento Peninsula"],["25 Mar 2026","Looking straight up through a circle of columns at the coffered dome.","Vatican Museums, Vatican City"],["28 May 2025","Derek smiles in a deep red kimono between rows of vermilion gates.","Kyoto, Japan"],["17 Apr 2026","Travel portrait in Mykonos","Mykonos, Greece"],["8 Dec 2026","Holding up a bowl of poke in Honolulu.","Honolulu, Oʻahu"],["10 Dec 2024","Travel portrait in South Coast","South Coast, Iceland"],["31 Mar 2026","Derek smiles in an open white shirt on a terrace overlooking the lake.","Tremezzo, Lake Como"],["30 Dec 2024","Travel portrait in Paris","Paris, France"],["22 May 2025","Derek laughs over his shoulder by the water at Tokyo DisneySea.","Tokyo DisneySea, Japan"],["27 Mar 2026","Derek lifting one foot above the Leaning Tower in a forced-perspective pose in Piazza dei Miracoli, Pisa.","Piazza dei Miracoli, Pisa"],["9 Aug 2024","Travel portrait in Guilin","Guilin, China"],["21 Apr 2026","Derek leans against a stone wall on a cobbled lane below the mountains.","Stari Bar, Montenegro"],["28 Jan 2025","Derek smiles in a white shirt in a narrow sunlit street.","Costa Brava, Spain"],["8 Dec 2026","Travel portrait in Waikīkī","Waikīkī, Oʻahu"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["20 Jan 2025","Travel portrait in Edinburgh","Edinburgh, United Kingdom"],["13 Mar 2026","A palm casts a sharp shadow across the sand below the balloon at CocoCay.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Travel portrait in Osaka","Osaka, Japan"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["6 Jun 2025","Derek looks out between tall windows over Hong Kong.","Hong Kong, China"],["11 Mar 2026","Derek smiles in sunglasses in front of breaking waves on the rocky coast.","Cozumel, Mexico"],["23 Dec 2024","Travel portrait in Nottingham","Nottingham, United Kingdom"],["27 Jan 2025","Derek folds his arms under the warm glow of stained glass.","Sagrada Família, Barcelona"],["6 Apr 2026","A portrait beside a stained glass window and red curtain.","Antwerp, Belgium"],["7 Apr 2026","Derek lifts his camera in front of a wall of sunflowers.","Van Gogh Museum, Amsterdam"],["29 May 2025","Derek holds up a platter of marbled beef with a broad grin.","Kobe, Japan"],["9 Dec 2024","Travel portrait in Reykjavík","Reykjavík, Iceland"],["27 Apr 2026","Derek grins in a blue blazer beneath a row of red brick arches.","Liverpool, United Kingdom"],["3 Apr 2026","Derek smiles in sunglasses on deck with blue water and the Alps behind him.","Lake Lucerne, Switzerland"],["16 Apr 2026","Travel portrait in Kuşadası","Kuşadası, Türkiye"],["26 Jan 2025","Derek smiles in a blue jacket beside a city overlook.","Madrid, Spain"],["12 Apr 2026","Derek stands between the ruins on a wide street in Pompeii.","Pompeii, Italy"],["26 May 2025","Derek reaches up to balance a stone at the summit of a lakeside cairn.","Fuji Five Lakes, Japan"],["5 Jul 2024","Derek laughs in front of a black and white photograph.","Guangzhou, China"],["6 Dec 2026","Derek walks along the North Shore with his camera trained on the beach.","North Shore, Oʻahu"],["25 Mar 2026","Late light catches the arches and old brickwork of the Roman Forum.","Roman Forum, Rome"],["31 May 2025","Derek reaches toward a deer in Nara Park.","Nara Park, Japan"],["30 Dec 2024","Derek stands beneath the high vaulted ceiling of a museum gallery.","Paris, France"],["17 Apr 2026","Derek smiles as a wave breaks against the Mykonos waterfront.","Mykonos, Greece"],["6 Dec 2026","Travel portrait in North Shore","North Shore, Oʻahu"],["24 May 2025","Derek grins at the camera with his arms folded high above the lights of Shibuya.","Shibuya Scramble Square, Tokyo"],["27 Mar 2026","Derek smiles in front of the Leaning Tower of Pisa.","Piazza dei Miracoli, Pisa"],["31 Dec 2024","Derek in sunglasses under the Eiffel Tower on the Champ de Mars.","Champ de Mars, Paris"],["21 Apr 2026","Derek turns toward the camera on a cobbled lane in Stari Bar.","Stari Bar, Montenegro"],["28 Jan 2025","Travel portrait in Costa Brava","Costa Brava, Spain"],["21 Jan 2025","Derek stretches his arms out in the evening light above the city.","Edinburgh, United Kingdom"],["19 Apr 2026","Derek looking out across the caldera from a whitewashed rooftop in Oia.","Oia, Santorini"],["2 Apr 2026","A blue gondola climbs through the snow above Grindelwald.","Grindelwald, Switzerland"],["9 Apr 2026","Yellow Cube Houses meet above a group of planters in Rotterdam.","Cube Houses, Rotterdam"],["13 Mar 2026","Derek strides through shallow water beside a white sand beach.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Derek laughs as he sits on a red mushroom in front of a castle.","Universal Studios Japan, Osaka"],["26 Mar 2026","Derek looks out over Florence through a pair of binoculars.","Florence, Italy"],["8 Dec 2026","A smile at water level, with the Waikīkī skyline beyond the waves.","Waikīkī, Oʻahu"],["5 Jun 2025","Derek points across the waterfront at the Hong Kong skyline at sunset.","Hong Kong, China"],["25 May 2025","Derek smiles in a checked shirt with the mountain silhouetted behind him.","Fuji Five Lakes, Japan"],["28 Jan 2025","Derek smiles beneath the red brick arch in the afternoon sun.","Arc de Triomf, Barcelona"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["1 Jan 2025","Travel portrait in Paris","Paris, France"],["6 Jun 2025","Derek smiles beside the entrance to the Picasso exhibition.","Hong Kong, China"],["5 May 2026","Wearing a dark blazer and a cowboy hat outside the National Theatre.","London, United Kingdom"],["8 Dec 2026","Travel portrait in Honolulu","Honolulu, Oʻahu"],["7 Apr 2026","Derek photographs a painting in the Museum Quarter in Amsterdam.","Museum Quarter, Amsterdam"],["28 Mar 2026","Derek laughs in a black hat beside the white stone bridge.","Rialto Bridge, Venice"],["1 Jun 2025","Derek stands beside the canal and bright signs in Dōtonbori.","Dōtonbori, Osaka"],["6 Apr 2026","Derek smiles and holds out a waffle with cream under a gilded clock.","Antwerpen-Centraal"],["28 Jan 2025","Derek smiles across a table of tapas under two paintings.","Barcelona, Spain"],["8 Apr 2026","Pink and white tulips fill the frame at Keukenhof.","Keukenhof, Lisse"],["7 Dec 2026","Derek looks back with a smile as a wave reaches his ankles at dusk.","Waikīkī, Oʻahu"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["4 May 2026","Travel portrait in London","London, United Kingdom"],["28 Jan 2025","Derek looks through a stone doorway at the sunlit Mediterranean.","Costa Brava, Spain"],["10 Dec 2024","Derek smiles in a red parka and sunglasses beside a waterfall.","South Coast, Iceland"],["31 May 2025","Derek beams as he holds up a long tray of sushi.","Osaka, Japan"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["9 Aug 2024","Steep green karst peaks above the river near Guilin.","Guilin, China"],["8 Dec 2026","Travel portrait in Honolulu","Honolulu, Oʻahu"],["14 Apr 2026","A stone arch frames the sea in Chania.","Old Venetian Harbour, Chania"],["1 Jan 2025","Derek stands in sunglasses beneath the curved glass roof of a walkway.","Paris, France"],["22 May 2025","Smiling in sunglasses on the waterfront at Tokyo DisneySea.","Tokyo, Japan"],["26 Jan 2025","Travel portrait in Madrid","Madrid, Spain"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["4 May 2026","Smiling over dinner in the West End.","London, United Kingdom"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["1 Jun 2024","Colored lights on Canton Tower disappear into low clouds.","Guangzhou, China"],["8 Dec 2026","Derek carves across a backlit wave in Waikīkī.","Waikīkī, Oʻahu"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["9 Aug 2024","Derek watches the mountains from the railing of a boat in Guilin.","Guilin, China"],["20 Jan 2025","Travel portrait in Edinburgh","Edinburgh, United Kingdom"],["6 Dec 2026","Swimmers seen from below the surface off the North Shore of Oʻahu.","North Shore, Oʻahu"],["21 Apr 2026","Derek smiles in a blue shirt on a terrace overlooking the mountains.","Stari Bar, Montenegro"],["28 Jan 2025","Derek looks over his shoulder with a smile beneath a red evening sky.","Costa Brava, Spain"],["25 Nov 2026","Derek smiles across the table as two miniature cones meet for a toast.","Sorrel, San Francisco"],["8 Dec 2026","Derek smiles in a hooded jacket on a palm-lined street after the rain.","Waikīkī, Oʻahu"],["31 Mar 2026","Derek stands above Lake Como with wooded mountains across the water.","Lenno, Lake Como"],["30 May 2025","Travel portrait in Osaka","Osaka, Japan"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["22 May 2025","Travel portrait in Tokyo","Tokyo, Japan"],["8 Dec 2026","Derek surfing with arms extended in the afternoon light in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["28 Mar 2026","Derek smiles over a pasta lunch in a sunny Venetian square.","Santa Croce, Venice"],["28 May 2025","Derek turns back laughing under the vermilion gates in Kyoto.","Kyoto, Japan"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["30 May 2025","Derek looks up at the colorful skyline of Super Nintendo World in Osaka.","Universal Studios Japan, Osaka"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["28 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["25 May 2025","Derek jumps in a white shirt and sunglasses at a busy crossing.","Tokyo, Japan"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["23 May 2025","Travel portrait in Tokyo","Tokyo, Japan"],["7 Dec 2026","Derek in a black Arc’teryx shell above the ocean at Diamond Head in the morning.","Diamond Head, Oʻahu"],["1 Apr 2026","Derek in a pink Arc’teryx shell overlooking Lake Thun and the mountains.","Spiez, Switzerland"],["20 Jan 2025","Derek in a bright blue Arc’teryx jacket under the glass roof of the National Museum of Scotland.","National Museum of Scotland, Edinburgh"],["3 Apr 2026","A quiet jetty and dark mountain ridges reflected in Lake Lucerne.","Lake Lucerne, Switzerland"],["31 Dec 2025","Derek smiles in a light blue Arc’teryx jacket in front of the Universal Studios globe.","Universal Studios Hollywood"],["30 Dec 2025","Derek wears a light blue Arc’teryx shell among the white lampposts at LACMA.","Urban Light, Los Angeles"]];
 // A reference belongs to a fixed frame, regardless of its current file or trip filter.
 const photoRefs=[];
 choiceSlots.forEach((id,i)=>photoRefs[id]='#'+String(i<120?i+1:i+2).padStart(3,'0'));
@@ -551,13 +564,59 @@ for (const [j,list] of palettes.entries()) {
 for(const p of places)p.frames.sort((a,b)=>choiceSlots.indexOf(a.id)-choiceSlots.indexOf(b.id));
 // Only move the positions on the sphere. Keep IDs, links, captions, and pairs
 // in their permanent order, including while the streamed thumbnails arrive.
+const lightReadings=[[[16,151,235,23,-19],[12,172,242,23,-7]],[[10,123,255,65,-5],[12,142,224,30,-20]],[[41,192,255,34,4],[39,190,255,36,4]],[[8,55,252,22,2],[11,123,240,22,-2]],[[32,157,225,40,-6],[38,121,255,37,0]],[[6,98,230,26,1],[16,166,255,18,-5]],[[5,103,214,27,31],[10,192,232,30,26]],[[17,179,245,37,-21],[4,84,142,56,4]],[[32,150,252,34,-14],[14,122,191,34,-6]],[[48,166,244,18,-15],[52,175,247,19,-11]],[[23,146,233,41,-11],[13,150,246,33,-15]],[[31,181,255,14,-1],[22,154,247,19,-8]],[[53,155,214,16,-9],[52,166,232,19,-3]],[[7,122,245,30,13],[15,96,250,37,8]],[[24,60,193,90,4],[4,32,193,43,5]],[[6,138,233,51,-9],[4,144,236,29,6]],[[39,131,247,24,0],[43,132,246,32,-1]],[[14,51,189,30,3],[13,56,169,30,10]],[[20,189,232,16,0],[15,186,227,9,0]],[[2,98,209,31,15],[3,101,201,33,8]],[[31,140,255,16,-8],[29,137,255,17,-10]],[[20,153,219,20,5],[43,132,240,21,4]],[[4,117,214,35,6],[4,117,220,37,6]],[[31,136,245,25,10],[30,142,251,26,13]],[[23,128,252,16,-13],[37,162,255,11,-6]],[[41,115,255,30,-6],[37,110,221,31,-2]],[[12,84,158,22,11],[10,61,187,31,3]],[[39,138,255,43,-3],[41,142,253,46,-3]],[[43,184,216,22,-4],[30,153,227,41,4]],[[16,111,241,81,0],[1,7,221,16,4]],[[54,135,211,27,-3],[28,132,212,28,-2]],[[31,109,255,44,-9],[23,162,219,41,-27]],[[7,103,220,25,-15],[13,68,207,72,5]],[[3,17,233,32,0],[15,51,255,36,2]],[[1,8,190,9,-13],[1,8,171,5,-1]],[[17,180,235,43,26],[16,169,223,44,26]],[[19,140,249,15,-3],[21,126,255,14,4]],[[13,128,211,21,14],[13,126,234,23,5]],[[29,116,190,71,5],[28,117,187,72,6]],[[23,159,214,70,-2],[24,243,244,40,12]],[[12,145,224,70,-8],[23,148,214,65,-9]],[[25,120,248,17,4],[23,107,243,18,2]],[[23,114,214,111,-1],[26,121,246,119,0]],[[38,128,223,61,16],[25,162,224,51,9]],[[11,112,229,21,0],[6,73,226,21,1]],[[44,60,160,18,1],[23,90,255,11,0]],[[38,142,249,8,9],[62,168,206,23,-4]],[[45,219,236,32,-20],[19,177,214,40,10]],[[21,113,236,17,2],[1,130,237,17,-9]],[[11,112,212,55,-6],[13,107,208,52,-6]],[[14,126,229,43,-12],[10,97,227,37,-8]],[[31,176,246,23,-4],[39,184,255,24,-5]],[[23,145,227,92,-1],[25,127,219,94,-4]],[[0,87,204,58,12],[0,81,198,48,9]],[[5,112,193,30,3],[3,111,212,27,4]],[[57,163,244,18,-3],[34,151,244,19,-5]],[[2,12,178,7,4],[3,16,153,9,3]],[[75,152,233,25,6],[45,160,231,19,-4]],[[34,147,255,14,-6],[35,170,247,31,-18]],[[17,91,212,40,1],[13,164,251,20,20]],[[27,151,236,32,-14],[27,104,244,112,-7]],[[43,185,255,29,0],[48,186,255,30,1]],[[11,189,211,27,0],[10,142,248,68,17]],[[39,129,250,33,-6],[29,132,250,22,-9]],[[3,88,230,41,11],[6,139,230,26,-5]],[[73,199,255,7,1],[26,201,255,13,-1]],[[38,137,217,39,-17],[22,122,235,31,-7]],[[27,169,255,23,12],[24,96,255,27,16]],[[21,145,227,24,-22],[14,139,221,24,-21]],[[16,138,226,30,-2],[15,134,225,29,-3]],[[40,124,226,46,-4],[4,118,204,41,11]],[[21,176,230,17,-15],[4,185,236,9,-4]],[[19,179,253,35,22],[8,126,233,28,26]],[[28,113,186,35,0],[43,117,207,33,10]],[[42,141,235,52,0],[45,169,242,36,0]],[[19,175,246,33,-7],[15,136,227,35,0]],[[11,134,221,49,-11],[34,188,255,22,-7]],[[16,182,217,37,-10],[22,181,216,36,-10]],[[4,158,227,41,-10],[47,194,233,30,-18]],[[6,77,224,27,-3],[20,93,155,25,1]],[[11,107,231,8,-8],[68,107,233,25,-21]],[[34,162,233,46,-11],[22,141,228,43,-11]],[[20,143,214,68,-1],[15,122,237,45,-12]],[[2,15,198,12,5],[2,18,199,15,3]],[[43,168,233,26,11],[47,158,246,28,9]],[[40,188,254,26,-15],[30,159,243,32,-13]],[[60,165,215,78,-1],[10,131,247,20,-10]],[[36,112,253,24,-2],[22,90,202,44,-2]],[[29,166,228,29,4],[24,155,218,25,4]],[[21,129,235,6,0],[17,142,216,7,0]],[[40,127,206,26,12],[46,174,235,19,0]],[[6,42,227,46,4],[5,39,222,44,2]],[[1,73,188,60,0],[1,109,193,77,0]],[[15,144,221,20,-8],[19,162,248,24,0]],[[21,115,235,50,-8],[10,112,218,49,0]],[[24,146,237,13,0],[21,180,251,14,5]],[[60,175,216,25,-6],[26,179,253,20,12]],[[49,159,220,27,-4],[65,125,233,33,-12]],[[29,174,201,73,0],[28,176,208,76,0]],[[53,168,234,20,4],[44,152,231,21,6]],[[11,107,239,16,1],[12,105,240,15,1]],[[15,78,195,42,0],[13,78,193,43,0]],[[16,183,229,33,15],[18,167,219,57,21]],[[9,122,218,23,-11],[42,152,218,48,-5]],[[41,165,194,31,-10],[71,186,205,35,-19]],[[19,125,240,26,-10],[25,136,235,21,-14]],[[47,78,148,157,0],[17,139,234,22,-4]],[[32,140,238,44,-3],[20,156,231,54,0]],[[30,130,218,85,-3],[2,108,210,63,10]],[[22,120,207,22,0],[18,151,255,29,0]],[[31,148,249,122,4],[14,76,255,44,4]],[[9,146,189,50,-13],[13,129,182,78,-12]],[[12,104,253,25,1],[28,133,255,18,0]],[[34,161,255,18,5],[32,175,255,15,0]],[[7,111,223,46,7],[8,99,223,40,7]],[[48,161,250,32,-2],[54,161,251,32,-6]],[[29,132,255,27,-5],[41,172,232,33,-13]],[[28,183,228,15,-15],[25,166,230,15,-16]],[[24,172,255,11,0],[18,120,255,12,-2]],[[6,115,241,36,2],[7,111,237,37,5]],[[73,159,255,14,-3],[17,128,255,12,-5]],[[1,15,135,68,2],[0,2,170,24,0]],[[53,146,235,70,0],[53,182,222,31,-2]],[[21,138,227,15,-13],[48,148,244,32,-6]],[[60,234,246,10,10],[6,157,236,24,-1]],[[39,136,250,34,1],[19,147,251,23,4]]];
+// Per-shot display curves. One set of samples feeds both HTML and the sphere.
+const looks=new Map();
+function makeLook(id,alternate=false){
+ const key=(alternate?'alt':'pic')+id;
+ if(looks.has(key))return looks.get(key);
+ const [floorY,mid,white,chroma,cast]=lightReadings[id][+alternate];
+ const bound=(v,l,h)=>Math.min(h,Math.max(l,v));
+ const lift=bound((130-mid)*.19,-5,13);
+ const contrast=bound((233-white+floorY)*.25,2,15);
+ const warm=bound(3-cast*.23,-1.5,7);
+ const sat=bound(1.04-(chroma-38)*.0027,.88,1.08);
+ const curves=[0,1,2].map(channel=>Array.from({length:33},(_,index)=>{
+  const x=index/32, roll=4*x*(1-x);
+  const toe=[4,7,9][channel]*(1-x)**3;
+  const shoulder=[5,7,12][channel]*x**5;
+  const balanced=lift*roll+contrast*Math.sin((x-.5)*Math.PI*2)*Math.pow(roll,.6);
+  return bound((x*255+toe-shoulder+balanced+roll*[warm,.8,-warm][channel])/255,0,1);
+ }));
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','filter');
+ svg.id=key;svg.setAttribute('color-interpolation-filters','sRGB');
+ svg.innerHTML='<feColorMatrix type="saturate" values="'+sat+'"/><feComponentTransfer>'+curves.map((a,i)=>'<feFunc'+'RGB'[i]+' type="table" tableValues="'+a.map(v=>v.toFixed(5)).join(' ')+'"/>').join('')+'</feComponentTransfer>';
+ document.getElementById('looks').append(svg);
+ const lut=curves.map(a=>Uint8ClampedArray.from({length:256},(_,v)=>{
+  const x=v*32/255,j=Math.min(31,Math.floor(x));return 255*(a[j]+(a[j+1]-a[j])*(x-j));
+ }));
+ const look={filter:'url(#'+key+')',lut,sat};
+ looks.set(key,look);return look;
+}
+function displaySurface(img,id){
+ const c=document.createElement('canvas');
+ c.width=img.naturalWidth;c.height=img.naturalHeight;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(img,0,0);
+ const {lut:[r,g,b],sat}=makeLook(id);
+ const pixels=ctx.getImageData(0,0,c.width,c.height),px=pixels.data;
+ for(let j=0;j<px.length;j+=4){
+  const k=(px[j]*.2126+px[j+1]*.7152+px[j+2]*.0722)*(1-sat);
+  px[j]=r[Math.min(255,Math.max(0,Math.round(px[j]*sat+k)))];
+  px[j+1]=g[Math.min(255,Math.max(0,Math.round(px[j+1]*sat+k)))];
+  px[j+2]=b[Math.min(255,Math.max(0,Math.round(px[j+2]*sat+k)))];
+ }
+ ctx.putImageData(pixels,0,0);return c;
+}
+
 const initialYaw=.09;
 // Use visible photo numbers so highlights stay paired with their captions.
 // The six central frames favor clear portraits. The next six give them context.
 const openingPortraits=new Set(['#008','#009','#011','#013','#017','#021','#024','#029',
-  '#034','#039','#052','#055','#073','#056','#112','#123']);
+  '#034','#039','#052','#055','#073','#056','#123']);
 const landscapes=new Set(["#002","#006","#010","#012","#027","#046","#058","#059","#077","#085","#087","#095","#101","#125"]);
 const candidPhotos=new Set(["#030","#035","#043","#047","#057","#060","#064","#081","#099","#110"]);
+const actionShots=new Set(["#005","#020","#045","#062","#072","#096","#112","#114"]);
 function arrangeGlobe(){
   const positions=frames.map(({band,k,lat,lon,halfW,halfH},slot)=>({band,k,lat,lon,halfW,halfH,slot}));
   const depth=p=>cos(p.lat)*cos(p.lon+initialYaw);
@@ -584,7 +643,7 @@ function arrangeGlobe(){
     const shortlist=
       rank>=12?null:
       [1,5,9,11].includes(rank)?landscapes:
-      [3,7].includes(rank)?candidPhotos:openingPortraits;
+      [3,7].includes(rank)?actionShots:rank===8?candidPhotos:openingPortraits;
     let i=shortlist?bag.findIndex(t=>shortlist.has(t.ref)&&fresh(t)):-1;
     if(i<0)i=bag.findIndex(fresh);
     if(i<0)i=bag.findIndex(eligible);
@@ -645,10 +704,10 @@ function routeParts(){
   try{return [view,decodeURIComponent(encoded)]}catch{return [view,'']}
 }
 
-const focalOffsets={2:.65,11:.15,30:.7,47:.52,52:.58,57:.66,62:.38,64:.62,72:.03,85:.6,124:.95};
+const focalOffsets={2:.65,11:.15,30:.7,47:.52,52:.58,57:.66,62:.57,64:.62,72:.25,96:.75,85:.6,124:.95};
 for(const [i,id] of choiceSlots.entries())frames[id].center=focalOffsets[i+1]??.5;
 
-const thumbnailBytes=[24682,20206,29406,26080,29228,26577,26829,21103,21410,47407,41994,66537,29136,27295,20140,14481,22932,21599,19934,16541,21586,33602,21587,16130,25318,18942,55279,24043,19004,37246,20545,30300,27896,22286,32033,22537,16802,27402,19860,23754,17619,35157,36381,13348,25858,59527,41718,16494,39951,24597,14623,33390,26282,59430,26100,17595,32337,20928,61562,28132,28815,50140,15950,28777,12923,23640,17797,26057,15777,20374,26999,27892,28316,50014,20780,16215,35881,19995,19100,18621,42268,23734,22185,25478,33322,48431,48764,29407,30682,23693,27386,29782,24731,32897,20435,16922,47756,23282,31049,14029,22717,19203,16431,23454,32181,40608,27742,18345,18505,21194,61182,38360,23622,19932,26843,29741,26702,26270,39294,18845,39014,45035,49796,56625,42184,44323];
+const thumbnailBytes=[24682,20206,29406,26080,28358,26577,26829,21103,21410,47407,41994,66537,29136,27295,20140,14481,22932,21599,19934,47709,21586,33602,21587,16130,25318,18942,55279,24043,19004,37246,20545,30300,27896,22286,32033,22537,16802,27402,19860,23754,17619,35157,36381,13348,42878,59527,41718,16494,39951,24597,14623,33390,26282,59430,26100,17595,32337,20928,61562,28132,28815,30439,15950,28777,12923,23640,17797,26057,15777,20374,26999,22914,28316,50014,20780,16215,35881,19995,19100,18621,42268,23734,22185,25478,33322,48431,48764,29407,30682,23693,27386,29782,24731,32897,20435,28656,47756,23282,31049,14029,22717,19203,16431,23454,32181,40608,27742,18345,18505,21194,61182,38129,23622,35068,26843,29741,26702,26270,39294,18845,39014,45035,49796,56625,42184,44323];
 
 // Curved patches on a unit sphere. With the camera outside the sphere we
 // render both surfaces, then cross the shell and keep only its inner face.
@@ -1387,7 +1446,7 @@ function notice(message,delay=3200){
   noticeTimeout=setTimeout(()=>$('#notify').textContent='',delay);
 }
 async function api(){
-  const res=await fetch('https://dzabroad.daz005.chatgpt.site/shared/journal/photos',{credentials:'omit',cache:'no-store'});
+  const res=await fetch('https://dzabroad.daz005.chatgpt.site/shared/cinema/photos',{credentials:'omit',cache:'no-store'});
   if(!res.ok)throw Error('Gallery is unavailable.');
   return res.json();
 }
@@ -1407,7 +1466,7 @@ function displayOriginal(){
   const rect=targetRect(tile.ratio,0);
   if(alt){const bounds=sizes();rect.w=bounds[0];rect.h=bounds[1]}
   picture.style.width=rect.w+'px';picture.style.height=rect.h+'px';
-  picture.hidden=false;
+  picture.style.filter=makeLook(tile.id,!!alt).filter;picture.hidden=false;
 }
 picture.onload=displayOriginal;
 picture.onerror=()=>{
@@ -1419,7 +1478,7 @@ function displayPhoto(tile,record){
   tile.original=!!record?.original;
   tile.split=record?.split;
   tile.src=null;
-  tile.large=record?'https://dzabroad.daz005.chatgpt.site/shared/journal/photos/'+tile.id+'?v='+encodeURIComponent(record.version):null;
+  tile.large=record?'https://dzabroad.daz005.chatgpt.site/shared/cinema/photos/'+tile.id+'?v='+encodeURIComponent(record.version):null;
   tile.ratio=record?record.w/record.h:tile.blankRatio;
   tile.image=null;
   frameRenderer.updatePhoto?.(tile);
@@ -1441,7 +1500,7 @@ async function previewImage(tile,version,blob){
   try{
     await img.decode();
     if(tile.version!==version||tile.image){URL.revokeObjectURL(src);return}
-    tile.src=src;tile.image=img;
+    tile.src=src;tile.image=displaySurface(img,tile.id);
     cover($('[data-pick="'+tile.id+'"]'),tile);
     frameRenderer.updatePhoto?.(tile);
     requestDraw();
@@ -1467,7 +1526,7 @@ async function previewBatch(tiles){
     try{for(const tile of tiles)await loadThumbnail(tile)}
     finally{for(const tile of tiles)tile.pending=false}
 }
-const firstResponse=fetch('https://dzabroad.daz005.chatgpt.site/shared/journal/photos?start=1',{cache:'no-store',credentials:'omit',priority:'high'}).catch(()=>null);
+const firstResponse=fetch('https://dzabroad.daz005.chatgpt.site/shared/cinema/photos?start=1',{cache:'no-store',credentials:'omit',priority:'high'}).catch(()=>null);
 async function firstLibrary(){
   const res=await firstResponse;
   if(!res?.ok||res.redirected)throw Error('Please reload your gallery.');
@@ -1533,9 +1592,9 @@ function refreshGallery(){
 document.addEventListener('visibilitychange',refreshGallery);
 
 // The order of a photograph in Collection and its slot on the sphere are independent.
-const secondDetails=[["8 Apr 2026","Derek holding his sunglasses among the red tulips in Lisse, Netherlands.","Lisse, Netherlands"],["19 Apr 2026","Derek smiles in a white shirt with his hand on the saddle of a white pack animal beside a pale blue wall.","Fira, Santorini"],["2 Apr 2026","Derek smiling in a gondola in a black beanie in Grindelwald, Switzerland.","Grindelwald, Switzerland"],["25 Nov 2026","Derek beneath the Vogue Theatre neon sign in San Francisco, United States.","San Francisco, United States"],["14 Apr 2026","Derek sitting on the sea wall by the lighthouse in Chania, Greece.","Chania, Greece"],["4 May 2026","Derek smiles in a black hoodie beside the cliff path, with the red-and-white lighthouse emerging from the mist.","Beachy Head, Eastbourne"],["9 Apr 2026","Derek sitting under angular windows inside a Cube House in Cube Houses, Rotterdam.","Cube Houses, Rotterdam"],["28 Mar 2026","Derek at the Grand Canal in a black cowboy hat in Grand Canal, Venice.","Grand Canal, Venice"],["4 May 2026","Derek smiling among red theatre seats in London, United Kingdom.","London, United Kingdom"],["3 Apr 2026","Derek smiles in sunglasses against the snow at Rigi Kulm.","Mount Rigi, Switzerland"],["12 Apr 2026","Derek smiles at an overlook above the bay, with a cliffside town behind him.","Sorrento Peninsula, Italy"],["25 Mar 2026","Derek smiles and lifts the brim of his black hat beneath a vaulted ceiling.","Vatican Museums, Vatican City"],["28 May 2025","Derek looking back in a red kimono among the vermilion gates in Kyoto, Japan.","Kyoto, Japan"],["17 Apr 2026","Derek stretching his arms out as a wave crashes behind him in Mykonos, Greece.","Mykonos, Greece"],["8 Dec 2026","Derek wearing a black jacket with a bowl of poke in front of him in Honolulu, Oʻahu.","Honolulu, Oʻahu"],["10 Dec 2024","Derek wearing a red parka on the snow in South Coast, Iceland.","South Coast, Iceland"],["31 Mar 2026","Derek in a white overshirt looking out at the water in Lake Como, Italy.","Lake Como, Italy"],["30 Dec 2024","Derek looking up in a sunlit museum gallery in Louvre, Paris.","Louvre, Paris"],["22 May 2025","Derek at the DisneySea waterfront with one hand raised in Tokyo, Japan.","Tokyo, Japan"],["27 Mar 2026","Derek lifting one foot above the Leaning Tower in a forced-perspective pose in Piazza dei Miracoli, Pisa.","Piazza dei Miracoli, Pisa"],["9 Aug 2024","Derek leaning toward the camera by the water in Guilin, China.","Guilin, China"],["21 Apr 2026","Derek in a bright blue top above the town in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["28 Jan 2025","Derek smiling in a white shirt on a narrow street in Costa Brava, Spain.","Costa Brava, Spain"],["8 Dec 2026","Derek smiling with sunglasses on the beach in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["16 Apr 2026","Derek in a black hat on a stone street among ruins in Ephesus, Türkiye.","Ephesus, Türkiye"],["20 Jan 2025","Derek smiling in bright blue with the city skyline behind him in Edinburgh, United Kingdom.","Edinburgh, United Kingdom"],["13 Mar 2026","Derek stands beside the illustrated island map in a black graphic T-shirt.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Derek smiling in front of colorful park scenery in Osaka, Japan.","Osaka, Japan"],["26 Mar 2026","Derek in a black hat leaning against the terrace wall in Florence, Italy.","Florence, Italy"],["6 Jun 2025","Travel portrait in Hong Kong","Hong Kong, China"],["11 Mar 2026","Derek standing with folded arms above the waves in Cozumel, Mexico.","Cozumel, Mexico"],["23 Dec 2024","Derek standing in front of the Nottingham mural in Nottingham, United Kingdom.","Nottingham, United Kingdom"],["27 Jan 2025","Derek looking towards the stained glass windows in Barcelona, Spain.","Barcelona, Spain"],["6 Apr 2026","Derek smiling at a table beside a window in Antwerp, Belgium.","Antwerp, Belgium"],["7 Apr 2026","Derek smiles next to a gold-framed painting of sunflowers in a vase.","Van Gogh Museum, Amsterdam"],["29 May 2025","Derek smiling behind a red platter of beef in Kobe, Japan.","Kobe, Japan"],["9 Dec 2024","Derek in a red coat by the tall church façade in Reykjavík, Iceland.","Reykjavík, Iceland"],["27 Apr 2026","Derek beneath a red brick archway in Liverpool, United Kingdom.","Liverpool, United Kingdom"],["3 Apr 2026","Derek in sunglasses with mountains across the lake in Lake Lucerne, Switzerland.","Lake Lucerne, Switzerland"],["16 Apr 2026","Derek seated above the harbour wearing a black hat in Kuşadası, Türkiye.","Kuşadası, Türkiye"],["26 Jan 2025","Derek in bright blue over a dark hoodie at the palace overlook in Madrid, Spain.","Madrid, Spain"],["12 Apr 2026","Derek smiles with a folded map in hand on a path between rows of weathered columns.","Parco Archeologico di Pompei"],["26 May 2025","Derek grins alongside a tall stack of stones on the lakeshore.","Fuji Five Lakes, Japan"],["5 Jul 2024","Derek smiling in front of a black-and-white photograph in Guangzhou, China.","Guangzhou, China"],["6 Dec 2026","Derek in a baseball cap at an outdoor table in North Shore, Oʻahu.","North Shore, Oʻahu"],["25 Mar 2026","Derek smiles under the brim of a black hat in front of the Colosseum.","Colosseum, Rome"],["31 May 2025","Derek sits smiling in the middle of a group of deer.","Nara Park, Japan"],["30 Dec 2024","Derek looking up in the Louvre gallery in Paris, France.","Paris, France"],["17 Apr 2026","Travel portrait in Mykonos","Mykonos, Greece"],["6 Dec 2026","Derek on the shoreline at sunset in North Shore, Oʻahu.","North Shore, Oʻahu"],["24 May 2025","Derek standing in black against a dark blue background in Tokyo, Japan.","Tokyo, Japan"],["27 Mar 2026","Derek faces the camera with his sunglasses pushed up, the Leaning Tower behind him.","Piazza dei Miracoli, Pisa"],["31 Dec 2024","Travel portrait in Paris","Paris, France"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["28 Jan 2025","Derek standing in a stone arch on the coast in Costa Brava, Spain.","Costa Brava, Spain"],["21 Jan 2025","Derek with outstretched arms on the hilltop in Edinburgh, United Kingdom.","Edinburgh, United Kingdom"],["19 Apr 2026","Derek smiles in a black hat, holding his palm beneath a distant blue dome so it looks like it rests in his hand.","Oia, Santorini"],["2 Apr 2026","Derek laughs and grips the handrail where the walkway curves under a rock overhang.","First Cliff Walk by Tissot, Grindelwald"],["9 Apr 2026","Derek stands beneath the yellow Cube Houses in Rotterdam.","Cube Houses, Rotterdam"],["13 Mar 2026","Derek walks toward the camera in floral swim shorts in the pale blue shallows.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Derek wearing sunglasses in Super Nintendo World in Universal Studios Japan, Osaka.","Universal Studios Japan, Osaka"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["8 Dec 2026","Derek smiling in the surf in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["5 Jun 2025","Travel portrait in Hong Kong","Hong Kong, China"],["25 May 2025","Derek in a checked shirt against the night skyline in Fuji Five Lakes, Japan.","Fuji Five Lakes, Japan"],["28 Jan 2025","Derek in a brown jacket at the Arc de Triomf in Arc de Triomf, Barcelona.","Arc de Triomf, Barcelona"],["31 Mar 2026","Derek on a lakeside terrace in a black shirt in Lake Como, Italy.","Lake Como, Italy"],["1 Jan 2025","Derek framed by the Arc de Triomphe in Arc de Triomphe, Paris.","Arc de Triomphe, Paris"],["6 Jun 2025","Derek in a gallery beside a colorful poster in Hong Kong, China.","Hong Kong, China"],["5 May 2026","Derek looking back across a busy square in London, United Kingdom.","London, United Kingdom"],["8 Dec 2026","Derek at the counter of a small restaurant in Honolulu, Oʻahu.","Honolulu, Oʻahu"],["7 Apr 2026","Derek smiles beside a framed self-portrait in the museum.","Van Gogh Museum, Amsterdam"],["28 Mar 2026","Derek smiling on a bridge with boats below in Venice, Italy.","Venice, Italy"],["1 Jun 2025","Travel portrait in Osaka","Osaka, Japan"],["6 Apr 2026","Derek at a café table with a pastry in front of him in Antwerpen-Centraal.","Antwerpen-Centraal"],["28 Jan 2025","Derek smiling at the table over dinner in Barcelona, Spain.","Barcelona, Spain"],["8 Apr 2026","A sunlit portrait among white tulips in Lisse.","Lisse, Netherlands"],["7 Dec 2026","Derek by the water in a patterned shirt at sunset in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["21 Apr 2026","Derek standing in blue beneath a flag in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["4 May 2026","Derek smiling in front of an illuminated theatre in London, United Kingdom.","London, United Kingdom"],["28 Jan 2025","Derek smiles as he sits in a stone window above the Mediterranean.","Costa Brava, Spain"],["10 Dec 2024","Derek in a red jacket and sunglasses at a waterfall in South Coast, Iceland.","South Coast, Iceland"],["1 Jun 2025","Derek smiling among the signs in Dōtonbori in Dōtonbori, Osaka.","Dōtonbori, Osaka"],["16 Apr 2026","Derek standing by a stone arch in a dark hat in Ephesus, Türkiye.","Ephesus, Türkiye"],["8 Aug 2024","Travel portrait in Guilin","Guilin, China"],["8 Dec 2026","Derek standing beneath bright pink flowers in Honolulu, Oʻahu.","Honolulu, Oʻahu"],["14 Apr 2026","Derek smiles in a turquoise checked shirt across the harbour from the lighthouse.","Old Venetian Harbour, Chania"],["1 Jan 2025","Derek beside a curved glass window above the city in Paris, France.","Paris, France"],["22 May 2025","Derek smiling in sunglasses at DisneySea in Tokyo DisneySea.","Tokyo DisneySea"],["26 Jan 2025","Derek on a bustling shopping street in a black hoodie in Madrid, Spain.","Madrid, Spain"],["21 Apr 2026","Derek jumping on a hillside in a blue top in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["26 Mar 2026","Derek looking back beneath the dome frescoes in Santa Maria del Fiore, Florence.","Santa Maria del Fiore, Florence"],["4 May 2026","Derek smiling over dinner in Soho in Soho, London.","Soho, London"],["16 Apr 2026","Derek standing on the steps near the ruins in Ephesus, Türkiye.","Ephesus, Türkiye"],["1 Jun 2024","Riding the metro in Guangzhou in a white shirt.","Guangzhou, China"],["8 Dec 2026","Derek balancing on his surfboard in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["31 Mar 2026","Derek smiling beneath a tree in a black cowboy hat and pink jacket in Lenno, Lake Como.","Lenno, Lake Como"],["27 May 2025","Derek standing by a lake and flowering shrubs in Tenryū-ji, Kyoto.","Tenryū-ji, Kyoto"],["10 Aug 2024","Derek stands in a burgundy polo by fields framed by limestone peaks.","Guilin, China"],["20 Jan 2025","Derek with arms folded in a bright blue jacket at dusk in Edinburgh, Scotland.","Edinburgh, Scotland"],["6 Dec 2026","Derek stands on the beach in a black jacket with white stripes.","North Shore, Oʻahu"],["21 Apr 2026","Derek with arms folded above the old town in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["28 Jan 2025","Derek sitting beside the sea under a deep red sky in Costa Brava, Spain.","Costa Brava, Spain"],["25 Nov 2026","Derek smiling and holding up a bite of dessert in Sorrel, San Francisco.","Sorrel, San Francisco"],["8 Dec 2026","Derek smiling in a rain jacket on a palm-lined street in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["30 May 2025","Derek standing next to a yellow Minion figure in Osaka, Japan.","Osaka, Japan"],["26 Mar 2026","Derek seated beside the river in a black hat in Florence, Italy.","Florence, Italy"],["22 May 2025","Derek in sunglasses at the DisneySea globe in Tokyo DisneySea.","Tokyo DisneySea"],["8 Dec 2026","Travel portrait in Waikīkī","Waikīkī, Oʻahu"],["28 Mar 2026","Derek sits down to pasta in a sunny Venetian square.","Venice, Italy"],["28 May 2025","Derek smiling in red among the shrine gates in Kyoto, Japan.","Kyoto, Japan"],["31 Mar 2026","Derek leaning on the terrace railing above the water in Lenno, Lake Como.","Lenno, Lake Como"],["30 May 2025","Derek smiling beneath the question block in Osaka, Japan.","Osaka, Japan"],["31 Mar 2026","Derek in a pink jacket beside the lakeside balustrade in Lenno, Lake Como.","Lenno, Lake Como"],["28 May 2025","Derek in a red kimono framed by vermilion gates in Kyoto, Japan.","Kyoto, Japan"],["27 May 2025","Derek standing with arms crossed in a narrow street in Kyoto, Japan.","Kyoto, Japan"],["25 May 2025","Derek in sunglasses standing in the middle of a crosswalk in Tokyo, Japan.","Tokyo, Japan"],["27 May 2025","Derek beneath an arch of green trees in Kyoto, Japan.","Kyoto, Japan"],["23 May 2025","Derek smiling against a bright orange light display in Tokyo, Japan.","Tokyo, Japan"],["7 Dec 2026","Derek in a black jacket holding one finger up above the Pacific in Diamond Head, Oʻahu.","Diamond Head, Oʻahu"],["1 Apr 2026","Derek smiling in pink and gesturing above Lake Thun in Spiez, Switzerland.","Spiez, Switzerland"],["20 Jan 2025","Derek wearing bright blue beneath the museum’s glass roof in National Museum of Scotland, Edinburgh.","National Museum of Scotland, Edinburgh"],["3 Apr 2026","Derek in a pink Arc’teryx jacket beside the Weggis sign, with mountains behind him.","Weggis, Lake Lucerne"],["31 Dec 2025","Derek in light blue beside the Universal Studios globe in Universal Studios Hollywood.","Universal Studios Hollywood"],["30 Dec 2025","Derek wearing a light blue jacket between white streetlamps in Urban Light, Los Angeles.","Urban Light, Los Angeles"]];
+const secondDetails=[["8 Apr 2026","Derek holding his sunglasses among the red tulips in Lisse, Netherlands.","Lisse, Netherlands"],["19 Apr 2026","Derek smiles in a white shirt with his hand on the saddle of a white pack animal beside a pale blue wall.","Fira, Santorini"],["2 Apr 2026","Derek smiling in a gondola in a black beanie in Grindelwald, Switzerland.","Grindelwald, Switzerland"],["25 Nov 2026","Derek beneath the Vogue Theatre neon sign in San Francisco, United States.","San Francisco, United States"],["14 Apr 2026","Derek laughs as he sits in an arched stone opening with the sea just behind him.","Old Venetian Harbour, Chania"],["4 May 2026","Derek smiles in a black hoodie beside the cliff path, with the red-and-white lighthouse emerging from the mist.","Beachy Head, Eastbourne"],["9 Apr 2026","Derek sitting under angular windows inside a Cube House in Cube Houses, Rotterdam.","Cube Houses, Rotterdam"],["28 Mar 2026","Derek at the Grand Canal in a black cowboy hat in Grand Canal, Venice.","Grand Canal, Venice"],["4 May 2026","Derek smiling among red theatre seats in London, United Kingdom.","London, United Kingdom"],["3 Apr 2026","Derek smiles in sunglasses against the snow at Rigi Kulm.","Mount Rigi, Switzerland"],["12 Apr 2026","Derek smiles at an overlook above the bay, with a cliffside town behind him.","Sorrento Peninsula, Italy"],["25 Mar 2026","Derek smiles and lifts the brim of his black hat beneath a vaulted ceiling.","Vatican Museums, Vatican City"],["28 May 2025","Derek looking back in a red kimono among the vermilion gates in Kyoto, Japan.","Kyoto, Japan"],["17 Apr 2026","Derek stretching his arms out as a wave crashes behind him in Mykonos, Greece.","Mykonos, Greece"],["8 Dec 2026","Derek wearing a black jacket with a bowl of poke in front of him in Honolulu, Oʻahu.","Honolulu, Oʻahu"],["10 Dec 2024","Derek wearing a red parka on the snow in South Coast, Iceland.","South Coast, Iceland"],["31 Mar 2026","Derek in a white overshirt looking out at the water in Lake Como, Italy.","Lake Como, Italy"],["30 Dec 2024","Derek looking up in a sunlit museum gallery in Louvre, Paris.","Louvre, Paris"],["22 May 2025","Derek at the DisneySea waterfront with one hand raised in Tokyo, Japan.","Tokyo, Japan"],["27 Mar 2026","Travel portrait in Pisa","Pisa, Italy"],["9 Aug 2024","Derek leaning toward the camera by the water in Guilin, China.","Guilin, China"],["21 Apr 2026","Derek in a bright blue top above the town in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["28 Jan 2025","Derek smiling in a white shirt on a narrow street in Costa Brava, Spain.","Costa Brava, Spain"],["8 Dec 2026","Derek smiling with sunglasses on the beach in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["16 Apr 2026","Derek in a black hat on a stone street among ruins in Ephesus, Türkiye.","Ephesus, Türkiye"],["20 Jan 2025","Derek smiling in bright blue with the city skyline behind him in Edinburgh, United Kingdom.","Edinburgh, United Kingdom"],["13 Mar 2026","Derek stands beside the illustrated island map in a black graphic T-shirt.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Derek smiling in front of colorful park scenery in Osaka, Japan.","Osaka, Japan"],["26 Mar 2026","Derek in a black hat leaning against the terrace wall in Florence, Italy.","Florence, Italy"],["6 Jun 2025","Travel portrait in Hong Kong","Hong Kong, China"],["11 Mar 2026","Derek standing with folded arms above the waves in Cozumel, Mexico.","Cozumel, Mexico"],["23 Dec 2024","Derek standing in front of the Nottingham mural in Nottingham, United Kingdom.","Nottingham, United Kingdom"],["27 Jan 2025","Derek looking towards the stained glass windows in Barcelona, Spain.","Barcelona, Spain"],["6 Apr 2026","Derek smiling at a table beside a window in Antwerp, Belgium.","Antwerp, Belgium"],["7 Apr 2026","Derek smiles next to a gold-framed painting of sunflowers in a vase.","Van Gogh Museum, Amsterdam"],["29 May 2025","Derek smiling behind a red platter of beef in Kobe, Japan.","Kobe, Japan"],["9 Dec 2024","Derek in a red coat by the tall church façade in Reykjavík, Iceland.","Reykjavík, Iceland"],["27 Apr 2026","Derek beneath a red brick archway in Liverpool, United Kingdom.","Liverpool, United Kingdom"],["3 Apr 2026","Derek in sunglasses with mountains across the lake in Lake Lucerne, Switzerland.","Lake Lucerne, Switzerland"],["16 Apr 2026","Derek seated above the harbour wearing a black hat in Kuşadası, Türkiye.","Kuşadası, Türkiye"],["26 Jan 2025","Derek in bright blue over a dark hoodie at the palace overlook in Madrid, Spain.","Madrid, Spain"],["12 Apr 2026","Derek smiles with a folded map in hand on a path between rows of weathered columns.","Parco Archeologico di Pompei"],["26 May 2025","Derek grins alongside a tall stack of stones on the lakeshore.","Fuji Five Lakes, Japan"],["5 Jul 2024","Derek smiling in front of a black-and-white photograph in Guangzhou, China.","Guangzhou, China"],["6 Dec 2026","Derek smiles under his cap during a break under the palms.","Haleʻiwa Aliʻi Beach Park, Oʻahu"],["25 Mar 2026","Derek smiles under the brim of a black hat in front of the Colosseum.","Colosseum, Rome"],["31 May 2025","Derek sits smiling in the middle of a group of deer.","Nara Park, Japan"],["30 Dec 2024","Derek looking up in the Louvre gallery in Paris, France.","Paris, France"],["17 Apr 2026","Travel portrait in Mykonos","Mykonos, Greece"],["6 Dec 2026","Derek on the shoreline at sunset in North Shore, Oʻahu.","North Shore, Oʻahu"],["24 May 2025","Derek standing in black against a dark blue background in Tokyo, Japan.","Tokyo, Japan"],["27 Mar 2026","Derek faces the camera with his sunglasses pushed up, the Leaning Tower behind him.","Piazza dei Miracoli, Pisa"],["31 Dec 2024","Travel portrait in Paris","Paris, France"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["28 Jan 2025","Derek standing in a stone arch on the coast in Costa Brava, Spain.","Costa Brava, Spain"],["21 Jan 2025","Derek with outstretched arms on the hilltop in Edinburgh, United Kingdom.","Edinburgh, United Kingdom"],["19 Apr 2026","Derek smiles in a black hat, holding his palm beneath a distant blue dome so it looks like it rests in his hand.","Oia, Santorini"],["2 Apr 2026","Derek laughs and grips the handrail where the walkway curves under a rock overhang.","First Cliff Walk by Tissot, Grindelwald"],["9 Apr 2026","Derek stands beneath the yellow Cube Houses in Rotterdam.","Cube Houses, Rotterdam"],["13 Mar 2026","Derek walks toward the camera in floral swim shorts in the pale blue shallows.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Derek wearing sunglasses in Super Nintendo World in Universal Studios Japan, Osaka.","Universal Studios Japan, Osaka"],["26 Mar 2026","Derek looks over his shoulder above the terracotta rooftops of Florence.","Florence, Italy"],["8 Dec 2026","Derek smiling in the surf in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["5 Jun 2025","Travel portrait in Hong Kong","Hong Kong, China"],["25 May 2025","Derek in a checked shirt against the night skyline in Fuji Five Lakes, Japan.","Fuji Five Lakes, Japan"],["28 Jan 2025","Derek in a brown jacket at the Arc de Triomf in Arc de Triomf, Barcelona.","Arc de Triomf, Barcelona"],["31 Mar 2026","Derek on a lakeside terrace in a black shirt in Lake Como, Italy.","Lake Como, Italy"],["1 Jan 2025","Derek framed by the Arc de Triomphe in Arc de Triomphe, Paris.","Arc de Triomphe, Paris"],["6 Jun 2025","Derek in a gallery beside a colorful poster in Hong Kong, China.","Hong Kong, China"],["5 May 2026","Derek looking back across a busy square in London, United Kingdom.","London, United Kingdom"],["8 Dec 2026","Derek at the counter of a small restaurant in Honolulu, Oʻahu.","Honolulu, Oʻahu"],["7 Apr 2026","Derek smiles beside a painting in Amsterdam’s Museum Quarter.","Museum Quarter, Amsterdam"],["28 Mar 2026","Derek smiling on a bridge with boats below in Venice, Italy.","Venice, Italy"],["1 Jun 2025","Travel portrait in Osaka","Osaka, Japan"],["6 Apr 2026","Derek at a café table with a pastry in front of him in Antwerpen-Centraal.","Antwerpen-Centraal"],["28 Jan 2025","Derek smiling at the table over dinner in Barcelona, Spain.","Barcelona, Spain"],["8 Apr 2026","A sunlit portrait among white tulips in Lisse.","Lisse, Netherlands"],["7 Dec 2026","Derek by the water in a patterned shirt at sunset in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["21 Apr 2026","Derek standing in blue beneath a flag in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["4 May 2026","Derek smiling in front of an illuminated theatre in London, United Kingdom.","London, United Kingdom"],["28 Jan 2025","Derek smiles as he sits in a stone window above the Mediterranean.","Costa Brava, Spain"],["10 Dec 2024","Derek in a red jacket and sunglasses at a waterfall in South Coast, Iceland.","South Coast, Iceland"],["1 Jun 2025","Derek smiling among the signs in Dōtonbori in Dōtonbori, Osaka.","Dōtonbori, Osaka"],["16 Apr 2026","Derek standing by a stone arch in a dark hat in Ephesus, Türkiye.","Ephesus, Türkiye"],["8 Aug 2024","Travel portrait in Guilin","Guilin, China"],["8 Dec 2026","Derek standing beneath bright pink flowers in Honolulu, Oʻahu.","Honolulu, Oʻahu"],["14 Apr 2026","Derek smiles in a turquoise checked shirt across the harbour from the lighthouse.","Old Venetian Harbour, Chania"],["1 Jan 2025","Derek beside a curved glass window above the city in Paris, France.","Paris, France"],["22 May 2025","Derek smiling in sunglasses at DisneySea in Tokyo DisneySea.","Tokyo DisneySea"],["26 Jan 2025","Derek on a bustling shopping street in a black hoodie in Madrid, Spain.","Madrid, Spain"],["21 Apr 2026","Derek jumping on a hillside in a blue top in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["26 Mar 2026","Derek looking back beneath the dome frescoes in Santa Maria del Fiore, Florence.","Santa Maria del Fiore, Florence"],["4 May 2026","Derek smiling over dinner in Soho in Soho, London.","Soho, London"],["16 Apr 2026","Derek standing on the steps near the ruins in Ephesus, Türkiye.","Ephesus, Türkiye"],["1 Jun 2024","Riding the metro in Guangzhou in a white shirt.","Guangzhou, China"],["8 Dec 2026","Travel portrait in Waikīkī","Waikīkī, Oʻahu"],["31 Mar 2026","Derek smiling beneath a tree in a black cowboy hat and pink jacket in Lenno, Lake Como.","Lenno, Lake Como"],["27 May 2025","Derek standing by a lake and flowering shrubs in Tenryū-ji, Kyoto.","Tenryū-ji, Kyoto"],["10 Aug 2024","Derek stands in a burgundy polo by fields framed by limestone peaks.","Guilin, China"],["20 Jan 2025","Derek with arms folded in a bright blue jacket at dusk in Edinburgh, Scotland.","Edinburgh, Scotland"],["6 Dec 2026","Derek stands on the beach in a black jacket with white stripes.","North Shore, Oʻahu"],["21 Apr 2026","Derek with arms folded above the old town in Stari Bar, Montenegro.","Stari Bar, Montenegro"],["28 Jan 2025","Derek sitting beside the sea under a deep red sky in Costa Brava, Spain.","Costa Brava, Spain"],["25 Nov 2026","Derek smiling and holding up a bite of dessert in Sorrel, San Francisco.","Sorrel, San Francisco"],["8 Dec 2026","Derek smiling in a rain jacket on a palm-lined street in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["30 May 2025","Derek standing next to a yellow Minion figure in Osaka, Japan.","Osaka, Japan"],["26 Mar 2026","Derek seated beside the river in a black hat in Florence, Italy.","Florence, Italy"],["22 May 2025","Derek in sunglasses at the DisneySea globe in Tokyo DisneySea.","Tokyo DisneySea"],["8 Dec 2026","Travel portrait in Waikīkī","Waikīkī, Oʻahu"],["28 Mar 2026","Derek sits down to pasta in a sunny Venetian square.","Venice, Italy"],["28 May 2025","Derek smiles in a deep red kimono in a clearing between vermilion gates.","Kyoto, Japan"],["31 Mar 2026","Derek leaning on the terrace railing above the water in Lenno, Lake Como.","Lenno, Lake Como"],["30 May 2025","Derek smiles under a yellow question block against a red checkered wall.","Universal Studios Japan, Osaka"],["31 Mar 2026","Derek in a pink jacket beside the lakeside balustrade in Lenno, Lake Como.","Lenno, Lake Como"],["28 May 2025","Derek in a red kimono framed by vermilion gates in Kyoto, Japan.","Kyoto, Japan"],["27 May 2025","Derek standing with arms crossed in a narrow street in Kyoto, Japan.","Kyoto, Japan"],["25 May 2025","Derek in sunglasses standing in the middle of a crosswalk in Tokyo, Japan.","Tokyo, Japan"],["27 May 2025","Derek beneath an arch of green trees in Kyoto, Japan.","Kyoto, Japan"],["23 May 2025","Derek smiling against a bright orange light display in Tokyo, Japan.","Tokyo, Japan"],["7 Dec 2026","Derek in a black jacket holding one finger up above the Pacific in Diamond Head, Oʻahu.","Diamond Head, Oʻahu"],["1 Apr 2026","Derek smiling in pink and gesturing above Lake Thun in Spiez, Switzerland.","Spiez, Switzerland"],["20 Jan 2025","Derek wearing bright blue beneath the museum’s glass roof in National Museum of Scotland, Edinburgh.","National Museum of Scotland, Edinburgh"],["3 Apr 2026","Derek in a pink Arc’teryx jacket beside the Weggis sign, with mountains behind him.","Weggis, Lake Lucerne"],["31 Dec 2025","Derek in light blue beside the Universal Studios globe in Universal Studios Hollywood.","Universal Studios Hollywood"],["30 Dec 2025","Derek wearing a light blue jacket between white streetlamps in Urban Light, Los Angeles.","Urban Light, Los Angeles"]];
 const originals=new Map(choiceSlots.map((id,i)=>{
-  const url='https://dzabroad.daz005.chatgpt.site/shared/journal/alternate/'+id;
+  const url='https://dzabroad.daz005.chatgpt.site/shared/cinema/alternate/'+id;
   return [i,[i+1,secondDetails[i],url,url+'?thumb']];
 }));
 let showBefore=false;
@@ -1606,6 +1665,12 @@ function sequenceFor({cuts,accents,portraits,offset}){
     const i=byRef.get(portraits[j]);
     if(i!==undefined)pinned.set(cuts.indexOf(time),i);
   });
+  if(wantsFilm){
+    filmCuts[accents[0]].forEach((n,idx)=>{
+      const i=byRef.get('#'+String(n).padStart(3,'0'));
+      if(i!==undefined&&!pinned.has(idx))pinned.set(idx,i);
+    });
+  }
   const reserved=new Set(pinned.values());
   const rest=available.filter(i=>!reserved.has(i));
   const pool=rest.length?rest:available;
@@ -1708,7 +1773,7 @@ if(musicDialog){
       blocked=auto&&error.name==='NotAllowedError';
       if(error.name==='NotAllowedError')say('Tap Play music to start.');
       else say('Music unavailable. Select another version or try again.',true);
-      if(slideSession)releaseSync();
+      if(slideSession){stopFilm();releaseSync()}
     }finally{refresh()}
   }
   function nextVersion(last){
@@ -1740,7 +1805,7 @@ if(musicDialog){
   };
   player.onerror=()=>{
     if(!versions[mix])return;
-    if(slideSession)releaseSync();
+    if(slideSession){stopFilm();releaseSync()}
     // A track can be removed between page loads. Refresh the list on demand.
     player.autoplay=false;
     retry.hidden=false;
@@ -1810,6 +1875,7 @@ function setMenu(value){
   if(!value)resetIdle();
 }
 function cover(el,tile,large=false){
+  el.style.filter=makeLook(tile.id).filter;
   if(el.dataset.photoRef!==tile.ref)el.dataset.photoRef=tile.ref;
   const src=large||landscapes.has(tile.ref)||candidPhotos.has(tile.ref)?tile.large:tile.src;
   el.style.backgroundPosition=large?'center':(100*tile.center)+'% 50%';
@@ -1826,6 +1892,98 @@ timeline.id='sound-timeline';timeline.hidden=true;
 timeline.innerHTML='<div class="rail"><span class="elapsed"></span></div><div class="marks"></div><input type="range" id="slide-seek" min="0" step=".01" value="0" aria-label="Slideshow position">';
 const playhead=timeline.querySelector('input'),elapsedBar=timeline.querySelector('.elapsed');
 if(soundtrack)$('#slide-photo').append(timeline);
+// One opening edit per arrangement. The first music accent returns to the original slideshow.
+const filmCuts={
+  14:[85,99,62,72,6,96,2,57],
+  21.89:[85,99,62,72,6,96,2,57,5],
+  29:[85,99,62,72,6,96,2,57,5,30,95,64,10,58]
+};
+const filmSource=n=>choiceSlots[n-1-Number(n>120)];
+const filmCache=new Map();
+const filmCanvas=$('#cinema');
+let wantsFilm=false,filmFrame='',filmSession=-1;
+function warmFilm(n){
+ if(filmCache.has(n))return filmCache.get(n).ready;
+ const tile=frames[filmSource(n)],img=imageFor(tile.large),entry={};
+ entry.ready=img.decode().then(()=>{if(filmCache.get(n)===entry)entry.frame=displaySurface(img,tile.id)}).catch(()=>{});
+ filmCache.set(n,entry);return entry.ready;
+}
+function drawFilm(out,cues,t,reduce=false){
+ const ctx=out.getContext('2d'),width=out.width,height=out.height,ratio=width/height;
+ const cuts=cues.cuts,cut=cutAt(cuts,t),edit=filmCuts[cues.accents[0]],n=edit[cut];
+ if(!n)return;
+ const span=cuts[cut+1]-cuts[cut],p=Math.min(1,Math.max(0,(t-cuts[cut])/span)),u=reduce?.5:p*p*(3-2*p);
+ const landscape=ratio>1.16;
+ const h=landscape?Math.min(height,width/2.12):height;
+ const w=landscape?width:Math.min(width,h*1.35),x=(width-w)*.5,y=(height-h)*.5;
+ const frame=(num,l,top,bw,bh,reverse=false)=>{
+  const source=filmCache.get(num)?.frame||frames[filmSource(num)].image;
+  if(!source)return;
+  const [fx,fy]=({85:[.53,.50],99:[.56,.47],62:[.58,.52],72:[.29,.42],35:[.53,.50],96:[.68,.49],57:[.65,.50],2:[.52,.65],5:[.54,.56],30:[.73,.48],95:[.44,.53],64:[.51,.5],58:[.43,.45],10:[.5,.54]})[num]||[.5,.50];
+  const scale=Math.max(bw/source.width,bh/source.height)*(1+(reverse?1-u:u)*(cut===0?.067:.045));
+  const iw=source.width*scale,ih=source.height*scale;
+  ctx.save();ctx.beginPath();ctx.rect(l,top,bw,bh);ctx.clip();
+  ctx.drawImage(source,l-(iw-bw)*fx,top-(ih-bh)*fy,iw,ih);ctx.restore();
+ };
+ ctx.fillStyle='#0b0b0b';ctx.fillRect(0,0,width,height);
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+ if(n===72||n===10){
+  const other=n===72?35:125,gap=Math.max(2,width*.003);
+  if(landscape){
+   frame(n,x,y,w*.5-gap/2,h);frame(other,x+w*.5+gap/2,y,w*.5-gap/2,h,true);
+  }else{
+   frame(n,x,y,w,h/2-gap/2);frame(other,x,y+h/2+gap/2,w,h/2-gap/2,true);
+  }
+ }else frame(n,x,y,w,h,cut%2===1);
+ const opacity=reduce?(cut===0?1:0):Math.min(1,Math.max(0,t/.42))*Math.min(1,Math.max(0,(cuts[1]+.38-t)/.74));
+ const unit=Math.min(w,h*2.1);
+ const text=(line,px,tracking,cx,cy)=>{
+  ctx.font='700 '+px+'px Instrument, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.letterSpacing=tracking+'px';ctx.fillText(line,cx+tracking*.5,cy);
+ };
+ if(opacity>0){
+  ctx.fillStyle='rgba(4,14,18,'+(.36*opacity)+')';ctx.fillRect(x,y,w,h);
+  ctx.globalAlpha=opacity;ctx.fillStyle='#fffdf7';
+  const size=unit*(landscape?.103:.144),centerY=height*.5;
+  text('DZ ABROAD',size,-size*.035,width/2,centerY-size*.04+(reduce?0:(1-opacity)*.06*size));
+  const tiny=unit*(landscape?.0105:.023);
+  text('DEREK Z    /    2024 – 2026',tiny,tiny*.27,width/2,centerY+size*.63);
+  ctx.globalAlpha=1;
+ }
+ if(!reduce&&t<.5){ctx.fillStyle='rgba(11,11,11,'+Math.pow(1-t/.5,2)+')';ctx.fillRect(x,y,w,h)}
+ ctx.restore();
+}
+function updateFilm(t){
+ if(!wantsFilm||!slideSession||filmSession!==slideSession.revision||t>=soundtrack.cues.accents[0]||showBefore){
+  if(box.classList.contains('in-film')){box.classList.remove('in-film');filmFrame='';filmCache.clear()}
+  return;
+ }
+ const cues=soundtrack.cues,cut=cutAt(cues.cuts,t),list=filmCuts[cues.accents[0]];
+ const needed=new Set(list.slice(cut,cut+3));if(needed.has(72))needed.add(35);if(needed.has(10))needed.add(125);
+ for(const n of needed)warmFilm(n);
+ for(const n of filmCache.keys())if(!needed.has(n))filmCache.delete(n);
+ box.classList.add('in-film');
+ const r=$('#slide-photo').getBoundingClientRect(),scale=Math.min(devicePixelRatio,2100/Math.max(r.width,r.height));
+ const w=Math.round(r.width*scale),h=Math.round(r.height*scale);
+ const key=w+'x'+h+'_'+(motion.matches?cut:Math.floor(t*30))+'_'+[list[cut],35,125].map(n=>filmCache.get(n)?.frame?2:frames[filmSource(n)].image?1:0).join('');
+ if(!w||!h||key===filmFrame)return;
+ if(filmCanvas.width!==w||filmCanvas.height!==h){filmCanvas.width=w;filmCanvas.height=h}
+ drawFilm(filmCanvas,cues,t,motion.matches);
+ filmFrame=key;
+}
+function stopFilm(){
+ wantsFilm=false;filmSession=-1;filmCache.clear();filmFrame='';
+ box.classList.remove('in-film');
+}
+function jumpFilm(direction){
+ if(!box.classList.contains('in-film'))return false;
+ const cues=soundtrack.cues;
+ soundtrack.player.currentTime=cues.cuts[Math.max(0,cutAt(cues.cuts,soundtrack.player.currentTime)+direction)];
+ slideSession.cut=-1;syncFrame();return true;
+}
+$('#skip-intro').onclick=()=>{soundtrack.player.currentTime=soundtrack.cues.accents[0];slideSession.cut=-1;syncFrame()};
+window.addEventListener('resize',()=>{if(wantsFilm&&box.open)updateFilm(soundtrack.player.currentTime)});
+
 function clearAdvance(){
   clearTimeout(slideTimer);progress?.cancel();progress=null;meter.hidden=true;
 }
@@ -1916,6 +2074,7 @@ function syncFrame(){
   const time=player.currentTime;
   // Follow the actual audio position even if a frame was late or the tab was hidden.
   const next=cutAt(cues.cuts,time);
+  if(wantsFilm)updateFilm(time);
   if(next!==state.cut){
     state.cut=next;
     showPick(state.order[next],false,cues.accents.includes(cues.cuts[next])&&time-cues.cuts[next]<.12);
@@ -1972,9 +2131,11 @@ async function showPick(requested,before=false,accent=false){
   const preview=showBefore?pair[3]:tile.src;
   const visual=ready||!preview?img:new Image();
   if(visual!==img){visual.crossOrigin='anonymous';visual.src=preview}
+  visual.style.filter=img.style.filter=makeLook(tile.id,showBefore).filter;
   visual.id='expanded';visual.alt=label;
   if(expanded!==visual){expanded.replaceWith(visual);expanded=visual}
   if(!box.open)box.showModal();
+  if(wantsFilm)updateFilm(soundtrack.player.currentTime);
   if(!motion.matches){
     if(accent)visual.animate([{transform:'scale(1.035)'},{transform:'scale(1)'}],{duration:440,easing:'cubic-bezier(.15,.75,.3,1)'});
     else if(!slideSession)visual.animate([{opacity:.72},{opacity:1}],{duration:270,easing:'ease-out'});
@@ -1991,6 +2152,7 @@ async function showPick(requested,before=false,accent=false){
   expanded.dataset.loaded='yes';scheduleAdvance();
 }
 function closeSlides(){
+  stopFilm();box.classList.remove('film-mode');
   ++cycle;releaseSync();setPlaying(false);slides.clear();expanded.removeAttribute('src');
   expanded.removeAttribute('data-loaded');resetIdle();
 }
@@ -1999,29 +2161,37 @@ play.onclick=()=>setPlaying(!playing);
 for(const button of document.querySelectorAll('[data-slides]')){
   button.onclick=async()=>{
     if(menuVisible)setMenu(false);
-    if(!libraryReady){
+    if(!libraryReady||!frames[filmSource(85)].image){
       try{await library()}catch{notice('Reload the gallery to try again.');return}
     }
     const i=choiceSlots.findIndex(id=>frames[id].large);
     if(i<0){notice('There are no photos to play.');return}
+    if(soundtrack?.ready){
+      const p=soundtrack.player;
+      wantsFilm=true;filmSession=soundtrack.revision;box.classList.add('film-mode');
+      if(p.paused)p.muted=true;
+      p.currentTime=0;
+      joinSync();
+      slideSession.cut=0;
+    }
     setPlaying(true);showPick(slideSession?.order[slideSession.cut]??i);
   };
 }
 $('#go').onclick=$('#done').onclick=()=>box.close();
-$('#back').onclick=()=>showPick(neighbor(-1));
-$('#forward').onclick=()=>showPick(neighbor(1));
+$('#back').onclick=()=>jumpFilm(-1)||showPick(neighbor(-1));
+$('#forward').onclick=()=>jumpFilm(1)||showPick(neighbor(1));
 const slidePhoto=$('#slide-photo');
 slidePhoto.addEventListener('touchstart',e=>startX=e.touches[0].clientX,{passive:true});
 slidePhoto.addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-startX;
-  if(!timeline.contains(e.target)&&abs(dx)>44)showPick(neighbor(-Math.sign(dx)));
+  if(!timeline.contains(e.target)&&abs(dx)>44&&!jumpFilm(-Math.sign(dx)))showPick(neighbor(-Math.sign(dx)));
 },{passive:true});
 box.addEventListener('keydown',e=>{
   e.stopPropagation();
   if(e.target===playhead&&e.key!==' ')return;
   if(e.key===' '){e.preventDefault();if(!e.repeat)setPlaying(!playing)}
   if(['ArrowRight','ArrowLeft'].includes(e.key)){
-    e.preventDefault();showPick(neighbor(e.key==='ArrowRight'?1:-1));
+    e.preventDefault();const delta=e.key==='ArrowRight'?1:-1;if(!jumpFilm(delta))showPick(neighbor(delta));
   }
 });
 document.addEventListener('visibilitychange',()=>{
