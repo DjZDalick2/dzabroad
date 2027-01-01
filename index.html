@@ -1993,6 +1993,8 @@ if(musicDialog){
   const title=()=>musicDialog.querySelector('strong').textContent+' · '+editions.get(mix).textContent;
   const seek=$('#music-seek'),position=$('#music-position');
   const stamp=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
+  // Keep both duration labels on the mastered length as browsers revise their estimates on seek.
+  const lengthLabel=()=>stamp(Number(editions.get(mix).dataset.duration));
   let versions={},mix=buttons[0].dataset.mix,queue=[],busy=false,blocked=false,ticket=0,revision=0;
   try{automatic.checked=localStorage.getItem('dz.autoplay')!=='off'}catch{}
   automatic.onchange=()=>{
@@ -2008,7 +2010,7 @@ if(musicDialog){
     position.hidden=!Number.isFinite(d)||!d;
     if(position.hidden)return;
     seek.max=d;seek.value=player.currentTime;
-    const elapsed=stamp(player.currentTime),total=stamp(Math.round(d));
+    const elapsed=stamp(player.currentTime),total=lengthLabel();
     $('#music-elapsed').textContent=elapsed;
     $('#music-duration').textContent=total;
     seek.setAttribute('aria-valuetext',elapsed+' of '+total);
@@ -2018,7 +2020,7 @@ if(musicDialog){
   function refresh(){
     timing();
     const ready=!!versions[mix],playing=!player.paused&&!player.ended;
-    $('#score-length').textContent=stamp(Number(editions.get(mix).dataset.duration));
+    $('#score-length').textContent=lengthLabel();
     for(const button of buttons){
       button.setAttribute('aria-pressed',String(button.dataset.mix===mix));
       button.disabled=busy;
