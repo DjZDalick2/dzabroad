@@ -129,7 +129,7 @@ button{appearance:none;background:none;border:0;padding:0}
 a:focus-visible,button:focus-visible,canvas:focus-visible{outline:2px solid #326398;outline-offset:2px}
 a,button,canvas{-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-#top{background:var(--paper);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;position:fixed;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) var(--pad) 8px;z-index:12;user-select:none}
+#top{background:var(--paper);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;position:fixed;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) 8px max(var(--pad),env(safe-area-inset-left));z-index:12;user-select:none}
 #top .identity{display:flex;gap:clamp(20px,3vw,56px);white-space:nowrap}
 .role,.muted{color:var(--ash)}
 #top nav{display:flex;gap:clamp(16px,1.8vw,32px);white-space:nowrap}
@@ -358,7 +358,7 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
 #music-panel li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:10px;padding:14px 0;border-top:1px solid #dedede}
 #music-panel li small{font-size:13px;margin-top:4px;display:block;color:#676767}
 #music-panel .track-no{color:#747474;font-variant-numeric:tabular-nums}
-#music-panel button.track-no{color:var(--ink);font-size:0;display:grid;place-items:center;min-height:40px}
+#music-panel button.track-no{color:var(--ink);font-size:0;display:grid;place-items:center;min-height:44px}
 #music-panel .track-actions{display:grid;justify-items:end;gap:4px}
 #music-panel .track-actions button{min-height:30px}
 #music-panel .track-actions button:first-child{text-decoration:underline;text-underline-offset:3px}
@@ -373,7 +373,7 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
 #music-retry{margin-top:12px;text-decoration:underline}
 #music-panel .score{margin:14px 0 0;border-bottom:none}
 #music-panel .score strong{font-size:clamp(16px,4.3vw,19px);letter-spacing:-.03em;line-height:1.06}
-#music-panel .score li{padding:18px 0}
+#music-panel .score li{grid-template-columns:44px 1fr;gap:5px;margin-left:-10px;padding:16px 0}
 #music-panel .score li small{font-size:12px;margin-top:6px}
 #music-mixes{display:flex;gap:3px;background:#efefef;padding:3px;margin:0 0 16px}
 #music-mixes button{flex:1;min-height:36px;font-size:13px;letter-spacing:.01em;color:#555}
@@ -438,7 +438,15 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
 #lightbox.film-mode #sound-timeline:focus-within{outline-color:white}
 #lightbox .lb-nav{align-items:center;padding-block:0 var(--safe)}
 #lightbox .lb-nav button{min-width:46px}
-#music-mixes button,#music-panel #music-toggle{min-height:42px}
+#music-mixes button,#music-panel #music-toggle,#music-panel label{min-height:44px}
+#music-mixes{margin-bottom:4px}
+#music-position{margin-bottom:0}
+#music-seek{height:44px;touch-action:pan-y}
+@media(max-height:500px){
+ #music-panel{padding-block:12px}
+ #music-panel .score{margin-top:6px}
+ #music-panel .score li{padding-block:8px}
+}
 #music-close{width:44px;height:44px}
 #music-mixes button:focus-visible{outline-offset:2px}
 #stage.viewing #note{visibility:hidden}
@@ -515,7 +523,7 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
 #reel{--margin:clamp(14px,2.25vw,40px);position:fixed;inset:0;margin:0;border:none;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#090909;color:#faf9f6;overflow:hidden;user-select:none;font:inherit}
 #reel::backdrop{background:transparent}
 #reel-film{cursor:pointer}
-#reel-hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:env(safe-area-inset-top) var(--margin) var(--safe);pointer-events:none}
+#reel-hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:env(safe-area-inset-top) max(var(--margin),env(safe-area-inset-right)) var(--safe) max(var(--margin),env(safe-area-inset-left));pointer-events:none}
 #reel button,#reel-bar{pointer-events:auto}
 #reel button{height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
 #reel button:hover{color:#ccc}
@@ -532,7 +540,7 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
 #reel-place{font-size:clamp(14px,1.35vw,21px);letter-spacing:-.035em}
 .reel-time{font-size:12px;color:#aaa;font-variant-numeric:tabular-nums;white-space:nowrap}
 #reel-elapsed{color:white}
-#reel-bar{position:relative;height:32px;display:flex;align-items:center;margin-top:-5px}
+#reel-bar{position:relative;height:32px;display:flex;align-items:center}
 #reel-segments{display:flex;width:100%;height:3px;gap:4px}
 #reel-segments span{background:#555}
 #reel-segments i{display:block;height:100%;background:white;transform-origin:0 0}
@@ -550,7 +558,7 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
 @media(max-height:500px){
  #reel .reel-top{min-height:42px}
  .reel-bottom{padding:0}
- #reel-bar{height:22px;margin-top:-11px}
+ #reel-bar{height:28px}
  #stage #note{padding-block:3px;min-height:42px}
 }
 </style>
@@ -1989,7 +1997,7 @@ if(musicDialog){
   try{automatic.checked=localStorage.getItem('dz.autoplay')!=='off'}catch{}
   automatic.onchange=()=>{
     try{localStorage.setItem('dz.autoplay',automatic.checked?'on':'off')}catch{}
-    if(!automatic.checked){blocked=false;player.autoplay=false}
+    if(!automatic.checked){blocked=false}
     else if(versions[mix]&&player.paused)listen(true);
   };
   function say(text,error=false){
@@ -2031,10 +2039,10 @@ if(musicDialog){
 
   }
   function pause(){
-    ++ticket;blocked=false;player.autoplay=false;player.pause();say('Paused · '+editions.get(mix).textContent);refresh();
+    ++ticket;blocked=false;player.pause();say('Paused · '+editions.get(mix).textContent);refresh();
   }
   function select(key){
-    ++ticket;blocked=false;player.autoplay=false;mix=key;revision++;
+    ++ticket;blocked=false;mix=key;revision++;
     if(versions[key])player.src='https://dzabroad.daz005.chatgpt.site/shared/music/'+key+'?v='+encodeURIComponent(versions[key]);
     else{player.removeAttribute('src');player.load()}
     say('');refresh();
@@ -2070,22 +2078,20 @@ if(musicDialog){
     if(!first){refresh();return}
     try{localStorage.setItem('dz.lastOpen',first)}catch{}
     select(first);
-    if(automatic.checked){
-      player.autoplay=true;
-      listen(true);
-    }
+    // Request playback once. Safari can emit playing after refusing autoplay.
+    if(automatic.checked)listen(true);
   }
   player.crossOrigin='anonymous';player.preload='auto';
   player.onplay=player.onpause=player.onvolumechange=refresh;
   player.onplaying=()=>{
-    blocked=false;player.autoplay=false;say('');
+    if(player.paused||player.ended)return;
+    blocked=false;say('');
     if(box.open&&playing&&!slideSession)joinSync();
   };
   player.onerror=()=>{
     if(!versions[mix])return;
     if(slideSession){stopFilm();releaseSync()}
     // A track can be removed between page loads. Refresh the list on demand.
-    player.autoplay=false;
     retry.hidden=false;
     say('Music unavailable. Select another version or try again.',true);
   };
