@@ -554,6 +554,25 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
  #stage #note{padding-block:3px;min-height:42px}
 }
 </style>
+<style>/* The globe, viewer and film share the same page. Keep their controls out of the way until the motion settles. */
+#reel{background:transparent}
+#reel-hud{opacity:var(--hud,1)}
+#reel .reel-top{transform:translateY(calc(-9px * (1 - var(--hud,1))))}
+#reel .reel-bottom{transform:translateY(calc(9px * (1 - var(--hud,1))))}
+#reel:not(.leaving) #reel-hud:has(:focus-visible){opacity:1;--hud:1}
+@media(prefers-reduced-motion:no-preference){
+ #stage #caption{transition:opacity .13s ease-out,transform .16s ease-out,visibility 0s .17s;transform:translateY(9px)}
+ #stage.viewing #caption{transition:opacity .24s .29s,transform .34s cubic-bezier(.2,.72,.23,1) .26s,visibility 0s;transform:none}
+ #stage.viewing #caption:focus-within{transition:none}
+ #stage.ready #note{transform:none;transition:opacity .28s .27s,transform .32s ease-out .23s,visibility 0s}
+ #stage.ready.viewing #note{transform:translateY(6px);transition:opacity .14s,transform .16s,visibility 0s .18s}
+ #stage.ready.viewing #highlights{visibility:inherit;pointer-events:none}
+ #full-image:not([hidden]){animation:resolveDetail .21s ease-out both}
+ @keyframes resolveDetail{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){#stage #note,#stage #caption,#highlights{transition:none}}
+
+#reel.leaving *{pointer-events:none!important}</style>
 </head>
 <body>
 <header id="top">
@@ -687,6 +706,7 @@ const mix=(a,b,f)=>a+(b-a)*f;
 const mod=(n,d)=>((n%d)+d)%d;
 const wrap=a=>mod(a+PI,2*PI)-PI;
 const smooth=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)};
+const softTravel=x=>{x=clamp(x);return x*x*x*(10+x*(-15+6*x))};
 const choiceSlots=[52,122,50,53,28,96,48,75,29,76,97,73,42,117,18,98,8,59,65,78,55,87,44,61,21,31,4,81,0,1,85,125,14,33,102,114,80,67,40,12,93,57,9,34,10,70,37,72,71,15,79,115,47,112,119,111,74,86,107,104,116,68,39,95,56,113,108,100,62,118,109,6,64,11,13,35,43,30,58,83,3,25,5,99,66,101,90,89,88,36,27,19,91,84,45,46,54,16,123,7,106,20,17,92,41,82,69,120,2,124,22,110,94,60,38,32,105,24,26,121,49,77,23,103,63,51],details=[["8 Apr 2026","Derek looks sideways above straight rows of red tulips under blue sky.","Lisse, Netherlands"],["19 Apr 2026","White bell towers above the blue caldera in Oia.","Oia, Santorini"],["2 Apr 2026","Derek grins with his camera in his lap in a gondola above the snow.","Grindelwald, Switzerland"],["25 Nov 2026","Derek in a white shirt and tie under the red and blue Vogue marquee.","Vogue Theatre, San Francisco"],["14 Apr 2026","Derek walks up the stone steps along the harbor with his hat in hand.","Old Venetian Harbour, Chania"],["18 May 2026","Chalk cliffs curve around a pale strip of sea beneath a broken sky.","Seven Sisters, East Sussex"],["9 Apr 2026","Derek sits at the center of a bench between two sloping banks of windows.","Cube Houses, Rotterdam"],["28 Mar 2026","Derek smiles in a black cowboy hat above the busy Grand Canal.","Grand Canal, Venice"],["5 May 2026","Derek smiles in a dark blazer between rows of red seats beneath an ornate theatre balcony.","Novello Theatre, London"],["3 Apr 2026","Snow-covered tracks run toward the Alps on Mount Rigi.","Mount Rigi, Switzerland"],["12 Apr 2026","Derek leans on a railing above the cliffs and the bay.","Vico Equense, Sorrento Peninsula"],["25 Mar 2026","Looking straight up through a circle of columns at the coffered dome.","Vatican Museums, Vatican City"],["28 May 2025","Derek smiles in a deep red kimono between rows of vermilion gates.","Kyoto, Japan"],["17 Apr 2026","Travel portrait in Mykonos","Mykonos, Greece"],["8 Dec 2026","Holding up a bowl of poke in Honolulu.","Honolulu, Oʻahu"],["10 Dec 2024","Travel portrait in South Coast","South Coast, Iceland"],["31 Mar 2026","Derek smiles in an open white shirt on a terrace overlooking the lake.","Tremezzo, Lake Como"],["30 Dec 2024","Travel portrait in Paris","Paris, France"],["22 May 2025","Derek laughs over his shoulder by the water at Tokyo DisneySea.","Tokyo DisneySea, Japan"],["27 Mar 2026","Derek lifting one foot above the Leaning Tower in a forced-perspective pose in Piazza dei Miracoli, Pisa.","Piazza dei Miracoli, Pisa"],["9 Aug 2024","Travel portrait in Guilin","Guilin, China"],["21 Apr 2026","Derek leans against a stone wall on a cobbled lane below the mountains.","Stari Bar, Montenegro"],["28 Jan 2025","Derek smiles in a white shirt in a narrow sunlit street.","Costa Brava, Spain"],["8 Dec 2026","Travel portrait in Waikīkī","Waikīkī, Oʻahu"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["20 Jan 2025","Travel portrait in Edinburgh","Edinburgh, United Kingdom"],["13 Mar 2026","A palm casts a sharp shadow across the sand below the balloon at CocoCay.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Travel portrait in Osaka","Osaka, Japan"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["6 Jun 2025","Derek looks out between tall windows over Hong Kong.","Hong Kong, China"],["11 Mar 2026","Derek smiles in sunglasses in front of breaking waves on the rocky coast.","Cozumel, Mexico"],["23 Dec 2024","Travel portrait in Nottingham","Nottingham, United Kingdom"],["27 Jan 2025","Derek folds his arms under the warm glow of stained glass.","Sagrada Família, Barcelona"],["6 Apr 2026","A portrait beside a stained glass window and red curtain.","Antwerp, Belgium"],["7 Apr 2026","Derek lifts his camera in front of a wall of sunflowers.","Van Gogh Museum, Amsterdam"],["29 May 2025","Derek holds up a platter of marbled beef with a broad grin.","Kobe, Japan"],["9 Dec 2024","Travel portrait in Reykjavík","Reykjavík, Iceland"],["27 Apr 2026","Derek grins in a blue blazer beneath a row of red brick arches.","Liverpool, United Kingdom"],["3 Apr 2026","Derek smiles in sunglasses on deck with blue water and the Alps behind him.","Lake Lucerne, Switzerland"],["16 Apr 2026","Travel portrait in Kuşadası","Kuşadası, Türkiye"],["26 Jan 2025","Derek smiles in a blue jacket beside a city overlook.","Madrid, Spain"],["12 Apr 2026","Derek stands between the ruins on a wide street in Pompeii.","Pompeii, Italy"],["26 May 2025","Derek reaches up to balance a stone at the summit of a lakeside cairn.","Fuji Five Lakes, Japan"],["5 Jul 2024","Derek laughs in front of a black and white photograph.","Guangzhou, China"],["6 Dec 2026","Derek walks along the North Shore with his camera trained on the beach.","North Shore, Oʻahu"],["25 Mar 2026","Late light catches the arches and old brickwork of the Roman Forum.","Roman Forum, Rome"],["31 May 2025","Derek reaches toward a deer in Nara Park.","Nara Park, Japan"],["30 Dec 2024","Derek stands beneath the high vaulted ceiling of a museum gallery.","Paris, France"],["17 Apr 2026","Derek smiles as a wave breaks against the Mykonos waterfront.","Mykonos, Greece"],["6 Dec 2026","Travel portrait in North Shore","North Shore, Oʻahu"],["24 May 2025","Derek grins at the camera with his arms folded high above the lights of Shibuya.","Shibuya Scramble Square, Tokyo"],["27 Mar 2026","Derek smiles in front of the Leaning Tower of Pisa.","Piazza dei Miracoli, Pisa"],["31 Dec 2024","Derek in sunglasses under the Eiffel Tower on the Champ de Mars.","Champ de Mars, Paris"],["21 Apr 2026","Derek turns toward the camera on a cobbled lane in Stari Bar.","Stari Bar, Montenegro"],["28 Jan 2025","Travel portrait in Costa Brava","Costa Brava, Spain"],["21 Jan 2025","Derek stretches his arms out in the evening light above the city.","Edinburgh, United Kingdom"],["19 Apr 2026","Derek looking out across the caldera from a whitewashed rooftop in Oia.","Oia, Santorini"],["2 Apr 2026","A blue gondola climbs through the snow above Grindelwald.","Grindelwald, Switzerland"],["9 Apr 2026","Yellow Cube Houses meet above a group of planters in Rotterdam.","Cube Houses, Rotterdam"],["13 Mar 2026","Derek strides through shallow water beside a white sand beach.","Perfect Day at CocoCay, Bahamas"],["30 May 2025","Derek laughs as he sits on a red mushroom in front of a castle.","Universal Studios Japan, Osaka"],["26 Mar 2026","Derek looks out over Florence through a pair of binoculars.","Florence, Italy"],["8 Dec 2026","A smile at water level, with the Waikīkī skyline beyond the waves.","Waikīkī, Oʻahu"],["5 Jun 2025","Derek points across the waterfront at the Hong Kong skyline at sunset.","Hong Kong, China"],["25 May 2025","Derek smiles in a checked shirt with the mountain silhouetted behind him.","Fuji Five Lakes, Japan"],["28 Jan 2025","Derek smiles beneath the red brick arch in the afternoon sun.","Arc de Triomf, Barcelona"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["1 Jan 2025","Travel portrait in Paris","Paris, France"],["6 Jun 2025","Derek smiles beside the entrance to the Picasso exhibition.","Hong Kong, China"],["5 May 2026","Wearing a dark blazer and a cowboy hat outside the National Theatre.","London, United Kingdom"],["8 Dec 2026","Travel portrait in Honolulu","Honolulu, Oʻahu"],["7 Apr 2026","Derek photographs a painting in the Museum Quarter in Amsterdam.","Museum Quarter, Amsterdam"],["28 Mar 2026","Derek laughs in a black hat beside the white stone bridge.","Rialto Bridge, Venice"],["1 Jun 2025","Derek stands beside the canal and bright signs in Dōtonbori.","Dōtonbori, Osaka"],["6 Apr 2026","Derek smiles and holds out a waffle with cream under a gilded clock.","Antwerpen-Centraal"],["28 Jan 2025","Derek smiles across a table of tapas under two paintings.","Barcelona, Spain"],["8 Apr 2026","Pink and white tulips fill the frame at Keukenhof.","Keukenhof, Lisse"],["7 Dec 2026","Derek looks back with a smile as a wave reaches his ankles at dusk.","Waikīkī, Oʻahu"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["4 May 2026","Travel portrait in London","London, United Kingdom"],["28 Jan 2025","Derek looks through a stone doorway at the sunlit Mediterranean.","Costa Brava, Spain"],["10 Dec 2024","Derek smiles in a red parka and sunglasses beside a waterfall.","South Coast, Iceland"],["31 May 2025","Derek beams as he holds up a long tray of sushi.","Osaka, Japan"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["9 Aug 2024","Steep green karst peaks above the river near Guilin.","Guilin, China"],["8 Dec 2026","Travel portrait in Honolulu","Honolulu, Oʻahu"],["14 Apr 2026","A stone arch frames the sea in Chania.","Old Venetian Harbour, Chania"],["1 Jan 2025","Derek stands in sunglasses beneath the curved glass roof of a walkway.","Paris, France"],["22 May 2025","Smiling in sunglasses on the waterfront at Tokyo DisneySea.","Tokyo, Japan"],["26 Jan 2025","Travel portrait in Madrid","Madrid, Spain"],["21 Apr 2026","Travel portrait in Stari Bar","Stari Bar, Montenegro"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["4 May 2026","Smiling over dinner in the West End.","London, United Kingdom"],["16 Apr 2026","Travel portrait in Ephesus","Ephesus, Türkiye"],["1 Jun 2024","Colored lights on Canton Tower disappear into low clouds.","Guangzhou, China"],["8 Dec 2026","Derek carves across a backlit wave in Waikīkī.","Waikīkī, Oʻahu"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["9 Aug 2024","Derek watches the mountains from the railing of a boat in Guilin.","Guilin, China"],["20 Jan 2025","Travel portrait in Edinburgh","Edinburgh, United Kingdom"],["6 Dec 2026","Swimmers seen from below the surface off the North Shore of Oʻahu.","North Shore, Oʻahu"],["21 Apr 2026","Derek smiles in a blue shirt on a terrace overlooking the mountains.","Stari Bar, Montenegro"],["28 Jan 2025","Derek looks over his shoulder with a smile beneath a red evening sky.","Costa Brava, Spain"],["25 Nov 2026","Derek smiles across the table as two miniature cones meet for a toast.","Sorrel, San Francisco"],["8 Dec 2026","Derek smiles in a hooded jacket on a palm-lined street after the rain.","Waikīkī, Oʻahu"],["31 Mar 2026","Derek stands above Lake Como with wooded mountains across the water.","Lenno, Lake Como"],["30 May 2025","Travel portrait in Osaka","Osaka, Japan"],["26 Mar 2026","Travel portrait in Florence","Florence, Italy"],["22 May 2025","Travel portrait in Tokyo","Tokyo, Japan"],["8 Dec 2026","Derek surfing with arms extended in the afternoon light in Waikīkī, Oʻahu.","Waikīkī, Oʻahu"],["28 Mar 2026","Derek smiles over a pasta lunch in a sunny Venetian square.","Santa Croce, Venice"],["28 May 2025","Derek turns back laughing under the vermilion gates in Kyoto.","Kyoto, Japan"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["30 May 2025","Derek looks up at the colorful skyline of Super Nintendo World in Osaka.","Universal Studios Japan, Osaka"],["31 Mar 2026","Travel portrait in Lake Como","Lake Como, Italy"],["28 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["25 May 2025","Derek jumps in a white shirt and sunglasses at a busy crossing.","Tokyo, Japan"],["27 May 2025","Travel portrait in Kyoto","Kyoto, Japan"],["23 May 2025","Travel portrait in Tokyo","Tokyo, Japan"],["7 Dec 2026","Derek in a black Arc’teryx shell above the ocean at Diamond Head in the morning.","Diamond Head, Oʻahu"],["1 Apr 2026","Derek in a pink Arc’teryx shell overlooking Lake Thun and the mountains.","Spiez, Switzerland"],["20 Jan 2025","Derek in a bright blue Arc’teryx jacket under the glass roof of the National Museum of Scotland.","National Museum of Scotland, Edinburgh"],["3 Apr 2026","A quiet jetty and dark mountain ridges reflected in Lake Lucerne.","Lake Lucerne, Switzerland"],["31 Dec 2025","Derek smiles in a light blue Arc’teryx jacket in front of the Universal Studios globe.","Universal Studios Hollywood"],["30 Dec 2025","Derek wears a light blue Arc’teryx shell among the white lampposts at LACMA.","Urban Light, Los Angeles"]];
 // A reference belongs to a fixed frame, regardless of its current file or trip filter.
 const photoRefs=[];
@@ -987,8 +1007,8 @@ function createGlobe(gl) {
       rounding*=1.-flatness;
       opacity*=1.-smoothstep(1.02,1.7,abs(shift));
     }else{
-      opacity*=1.-smoothstep(.02,.83,flatness);
-      xy*=1.+flatness*.62;
+      opacity*=1.-smoothstep(.01,.75,flatness);
+      xy*=1.+flatness*.19;
     }
     tone0=color0.rgb;tone1=color1.rgb;
     float h=abs(id-light.x)<.1?light.y:0.;
@@ -1256,7 +1276,7 @@ function createPaper(ctx) {
       const lifted=flat>0&&abs(rel)<2;
       const f=lifted?flat:0;
       const dest=targetRect(tile.ratio,rel);
-      let alpha=lifted?1-smooth(1.02,1.7,abs(rel)):1-smooth(.02,.83,flat);
+      let alpha=lifted?1-smooth(1.02,1.7,abs(rel)):1-smooth(.01,.75,flat);
       if(distance>1)alpha*=depth*distance<-1?smooth(1,1.24,distance):.48;
       if(alpha<.001||(!lifted && depth+distance<-.22))return;
       let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
@@ -1267,7 +1287,7 @@ function createPaper(ctx) {
       }else for(const [u,v] of outline){
         const a=tile.lat+v*tile.halfH,b=lon+u*tile.halfW;
         const p=cos(a)*cos(b),z=distance+p*c-sin(a)*s;
-        const scale=zoom/max(.02,z)*(lifted?1:1+flat*.62);
+        const scale=zoom/max(.02,z)*(lifted?1:1+flat*.19);
         const x=mix(W/2+cos(a)*sin(b)*scale,dest.x+u*dest.w*.5,f);
         const y=mix(H/2+(sin(a)*c+p*s)*scale,dest.y+v*dest.h*.5,f);
         x1=min(x,x1);x2=max(x,x2);y1=min(y,y1);y2=max(y,y2);ctx.lineTo(x,y);
@@ -1450,8 +1470,9 @@ function paint(now){
     yaw=wrap(yaw);
   }
   if(active){
-    const anim=motion.matches?1:clamp((now-focusStart)/(opening?830:700));
-    focus=mix(focusFrom,opening?1:0,anim);
+    const duration=(opening?735:635)*max(.21,opening?1-focusFrom:focusFrom);
+    const anim=motion.matches?1:clamp((now-focusStart)/duration);
+    focus=mix(focusFrom,opening?1:0,anim*(1+.34*(1-anim)));
     if(travel!==shiftGoal){
       const p=motion.matches?1:clamp((now-shiftStart)/590);
       travel=mix(shiftFrom,shiftGoal,p*p*p*(p*(p*6-15)+10));
@@ -1464,7 +1485,7 @@ function paint(now){
     }
     if(!opening&&anim>=1){active=null;focus=travel=shiftGoal=0;lastInput=now}
   }
-  const move=active?smooth(0,.68,focus):0;
+  const move=active?softTravel(focus/.92):0;
   const fast=min(1,hypot(speedX,speedY)*.19);
   kinetic=mix(kinetic,fast,1-Math.exp(-dt*11));
   if(motion.matches)kinetic=0;
@@ -1474,7 +1495,7 @@ function paint(now){
   q.distance=(1-smooth(.015,.925,t))*4;
   q.zoom=focal*(1-kinetic*.07)*(1-.13*sin(PI*t));
   if(W/H<.8)q.zoom*=mix(.89,1,smooth(.26,.84,t));
-  q.flat=active?smooth(.29,1,focus):0;
+  q.flat=active?softTravel((focus-.055)/.945):0;
   q.blur=(1-smooth(.04,.88,focus))*(.66+.72*kinetic)*smooth(.12,.5,t);
   q.fade=smooth(0,.22,t);
   q.title=smooth(.315,.39,t)*(1-smooth(0,.26,focus))*(1-smooth(.7,.96,t));
@@ -1491,21 +1512,14 @@ function paint(now){
     if(hoverMix<.025){light=hover;hoverMix=0}
   }
   if(light===hover&&hover>=0)hoverMix=mix(hoverMix,1,1-Math.exp(-dt*12));
-  if(active)hoverMix=0;
-  if(returnProgress!==null&&!motion.matches){
-    const f=returnProgress,surf=frames[filmSource(96)];
-    q.spin+=wrap(-surf.lon-q.spin)*(1-f);
-    q.tilt=mix(-surf.lat,q.tilt,f);
-    q.zoom*=1+6*pow(1-f,3);
-    q.blur*=f;
-  }
+  if(active)hoverMix*=1-smooth(0,.18,focus);
   frameRenderer.draw();displayOriginal();drawLabels();
   if(intro || active && (!opening||focus!==1||travel!==shiftGoal) ||
      !active&&(abs(speedX)+abs(speedY)>.0001||kinetic>.0001) ||
      hover!==light || hover>=0&&hoverMix<.995)requestDraw();
 }
 function setViewer(shown){
-  reelStart.disabled=shown;
+  reelStart.disabled=shown;$('#note').inert=shown;
   opening=shown;stage.classList.toggle('viewing',shown);
   caption.inert=!shown;caption.setAttribute('aria-hidden',String(!shown));
   canvas.setAttribute('aria-label',shown?'Frame viewer. Use arrow keys for adjacent frames and Escape to close.':'Panoramic gallery. Drag or use arrow keys to rotate. Press Enter to open the center frame.');
@@ -1560,7 +1574,7 @@ function step(direction){
     openTile(next,true);
     return;
   }
-  if(focus<.99){focusFrom=focus=1}
+  if(focus<1){focusFrom=focus=1}
   shiftStart=performance.now();
   shiftFrom=travel;shiftGoal+=direction;
   const next=frameAt(active,shiftGoal);
@@ -1717,12 +1731,17 @@ function displayOriginal(){
   const i=tile?choiceSlots.indexOf(tile.id):-1;
   const alt=tile&&alternateTile===tile?originals.get(i):null;
   const src=alt?alt[2]:tile?.large;
+  if(src&&inGallery&&picture.getAttribute('src')!==src){
+    picture.hidden=true;
+    picture.alt=tile.original?(alt?alt[1]:details[i])[1]:tile.place.name;
+    picture.src=src;
+  }
   if(!src||focus!==1||travel!==shiftGoal||!inGallery){
     picture.hidden=true;
     if(!src)picture.removeAttribute('src');
     return;
   }
-  if(picture.getAttribute('src')!==src){picture.hidden=true;picture.alt=tile.original?(alt?alt[1]:details[i])[1]:tile.place.name;picture.src=src}
+
   if(!picture.complete||!picture.naturalWidth)return;
   const rect=targetRect(tile.ratio,0);
   if(alt){const bounds=sizes();rect.w=bounds[0];rect.h=bounds[1]}
@@ -2262,15 +2281,13 @@ const edits30={
 const anchors={85:[.53,.56],99:[.58,.51],10:[.49,.58],123:[.61,.47],56:[.49,.45],
  77:[.43,.48],1:[.51,.43],13:[.55,.36],112:[.52,.38],62:[.49,.6],
  11:[.29,.39],57:[.648,.54],64:[.61,.49],101:[.47,.38],96:[.68,.49]};
-function reelPaint(out,t,cuts,source,reduce=false,preview=false){
+function reelPaint(out,t,cuts,source,reduce=false,preview=false,pixelScale=0){
  const c=out.getContext('2d'),w=out.width,h=out.height;
  const k=min(chapters.length-1,cutAt(cuts,t)),[place,...numbers]=chapters[k];
  const p=clamp((t-cuts[k])/(cuts[k+1]-cuts[k])),u=reduce?.5:p*(2-p);
  const tall=w/h<.89,gap=max(2,round(min(w,h)*.005));
- const unit=w/(out.clientWidth||w);
- const bar=(h/unit<500&&w>h?51:72)*unit;
- const filmH=min(h*.78,h-2*bar,w*(tall?1.53:1.03));
- const filmW=min(w,filmH*2.28),l=(w-filmW)/2,top=(h-filmH)/2;
+ const unit=pixelScale||w/(out.clientWidth||w);
+ const [l,top,filmW,filmH]=filmWindow(w,h,unit);
  c.fillStyle='#090909';c.fillRect(0,0,w,h);
  function shot(n,x,y,width,height,reverse){
    const pic=source(n);
@@ -2295,7 +2312,7 @@ function reelPaint(out,t,cuts,source,reduce=false,preview=false){
    shot(numbers[1],stacked?x:x+pw+gap,stacked?y+ph+gap:y,pw,ph,true);
  }
  if(k===0){
-   const a=reduce?1:smooth(.04,.45,t)*(1-smooth(cuts[1]-.54,cuts[1],t));
+   const a=reduce?1:smooth(.43,.91,t)*(1-smooth(cuts[1]-.54,cuts[1],t));
    c.save();
    c.fillStyle='rgba(4,17,22,'+(.34*a)+')';c.fillRect(...rect);
    c.fillStyle='#fff';c.globalAlpha=a;c.textAlign='center';c.textBaseline='middle';
@@ -2320,7 +2337,7 @@ const reel=$('#reel'),reelScreen=$('#reel-film'),reelStart=$('#highlights');
 const reelSeek=$('#reel-seek'),reelSound=$('#reel-audio'),reelPlay=$('#reel-toggle');
 const reelMarks=$('#reel-segments'),reelPlace=$('#reel-place'),reelClock=$('#reel-elapsed');
 const reelStills=new Map();
-let screening=null,returnProgress=null;
+let screening=null;
 function still(n){
  return reelStills.get(n)?.pic||frames[filmSource(n)].image;
 }
@@ -2349,9 +2366,143 @@ function buttonsReel(){
  reelSound.setAttribute('aria-label',s.audio.muted?'Unmute highlights':'Mute highlights');
  reelSound.setAttribute('aria-pressed',String(s.audio.muted));
 }
+// Project the visible tile with the same camera used for dragging and picking.
+function filmWindow(w,h,density){
+ const tall=w/h<.89,bar=(h/density<500&&w>h?51:72)*density;
+ const height=Math.max(1,min(h*.78,h-2*bar,w*(tall?1.53:1.03)));
+ const width=min(w,height*2.28);
+ return [(w-width)/2,(h-height)/2,width,height];
+}
+function portalTile(number){
+ const shot=frames[filmSource(number)], candidates=orderedFrames();
+ const s=sin(scene.tilt),c=cos(scene.tilt);
+ const project=(tile,u,v)=>{
+   const lat=tile.lat+tile.halfH*v,lon=tile.lon+scene.spin+tile.halfW*u;
+   const x=cos(lat)*sin(lon),y=sin(lat),z=cos(lat)*cos(lon);
+   const depth=z*c-y*s;
+   if(depth<.25)return null;
+   return [W*.5+x*scene.zoom/depth,H*.5+(y*c+z*s)*scene.zoom/depth];
+ };
+ // Use the matching shot when it is in view. Never spin the visitor to another part of the globe.
+ for(const tile of [shot,...candidates.slice(0,8)]){
+   if(!tile.image)continue;
+   const a=project(tile,-1,0),b=project(tile,1,0),d=project(tile,0,-1),e=project(tile,0,1);
+   if(!a||!b||!d||!e)continue;
+   const rect=[a[0],d[1],b[0]-a[0],e[1]-d[1]];
+   if(rect[2]<4||rect[3]<4||a[0]<0||b[0]>W||d[1]<0||e[1]>H)continue;
+   return {tile,rect:rect.map((x,i)=>x/(i%2?H:W))};
+ }
+ return {tile:candidates[0],rect:[.39,.36,.22,.28]};
+}
+function filmOpacity(value){return smooth(.51,.99,value)}
+function filmLayer(out,film,anchor,value,unit=1,shot=null){
+ const w=out.width,h=out.height,ctx=out.getContext('2d');
+ const rect=filmWindow(w,h,unit);
+ const p=softTravel(value);
+ const start=anchor.rect.map((x,i)=>x*(i%2?h:w));
+ const [x,y,ww,hh]=start.map((v,i)=>mix(v,rect[i],p));
+ ctx.clearRect(0,0,w,h);
+ if(!value)return;
+ ctx.save();
+ ctx.fillStyle='#090909';
+ ctx.globalAlpha=smooth(.035,.82,value);ctx.fillRect(0,0,w,h);
+ ctx.globalAlpha=smooth(.01,.21,value);
+ ctx.beginPath();ctx.roundRect(x,y,ww,hh,(1-p)*min(start[2],start[3])*.065);ctx.clip();
+ // When the film and the tile show the same picture, animate a single crop.
+ // A dissolve between two different crops would briefly double the subject.
+ const match=shot&&anchor.tile===frames[filmSource(shot.n)]&&shot.pic;
+ const pic=match||anchor.tile.image;
+ const incoming=match?smooth(.93,1,value):smooth(.065,.35,value);
+ if(pic&&incoming<1){
+   const r=match?softTravel(value):0;
+   const ratio=pic.width/pic.height;
+   const iw=max(ww,hh*ratio)*(1+(match?shot.zoom:0)*r),ih=iw/ratio;
+   const [ax,ay]=match?anchors[shot.n]:[.5,.5];
+   const left=mix((ww-iw)*anchor.tile.center,clamp(ww*.5-iw*ax,ww-iw,0),r);
+   const top=mix((hh-ih)/2,clamp(hh*.46-ih*ay,hh-ih,0),r);
+   ctx.drawImage(pic,x+left,y+top,iw,ih);
+   if(match&&shot.n===85&&shot.t>.43){
+     const opacity=smooth(.43,.91,shot.t)*(1-smooth(shot.next-.54,shot.next,shot.t));
+     ctx.fillStyle='#041116';ctx.globalAlpha*=.34*opacity;ctx.fillRect(x,y,ww,hh);
+     ctx.globalAlpha=opacity*softTravel(value);
+     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+     const scale=ww*(w/h<.89?.143:.091);
+     for(const [label,size,space,line] of [['DZ ABROAD',scale,-.04,-.12],['DEREK Z   /   2024 – 2026',ww*(w/h<.89?.023:.0115),.2,.61]]){
+       ctx.font='700 '+size+'px Instrument, Arial, sans-serif';ctx.letterSpacing=size*space+'px';
+       ctx.fillText(label,x+ww/2+size*space/2,y+hh/2+scale*line);
+     }
+     ctx.globalAlpha=1;
+   }
+ }
+ ctx.globalAlpha*=pic?incoming:1;
+ if(ctx.globalAlpha>0){
+   const sc=max(ww/rect[2],hh/rect[3]);
+   const sw=ww/sc,sh=hh/sc;
+   ctx.drawImage(film,(w-sw)/2,(h-sh)/2,sw,sh,x,y,ww,hh);
+ }
+ ctx.restore();
+}
+const transport=document.createElement('canvas'),reelHud=$('#reel-hud');
+function matchShot(index,t,cuts,source){
+ if(index!==0&&index!==11)return null;
+ const n=index===0?85:96,p=clamp((t-cuts[index])/(cuts[index+1]-cuts[index]));
+ const u=p*(2-p);
+ return {n,pic:source(n),t,next:cuts[1],zoom:index===0?u*.065:(1-u)*.043};
+}
+function filmTransition(s,t,now){
+ if(motion.matches)return 1;
+ if(s.leaving)return s.leaving.amount*clamp(1-(now-s.leaving.start)/s.leaving.duration);
+ const entry=clamp((now-s.arrival)/760);
+ return min(entry,s.running?clamp((30-t)/.98):1);
+}
+function drawScreening(s,t){
+ const now=performance.now(),value=filmTransition(s,t,now);
+ s.amount=value;
+ const clipped=value<1;
+ const surface=clipped?transport:reelScreen;
+ if(clipped){
+   if(surface.width!==reelScreen.width)surface.width=reelScreen.width;
+   if(surface.height!==reelScreen.height)surface.height=reelScreen.height;
+ }
+ const index=reelPaint(surface,t,s.cuts,still,motion.matches,false,reelScreen.width/reel.clientWidth);
+ if(clipped){
+   const closing=!!s.leaving||t>29;
+   if(!s.portal||s.returning!==!!closing){
+     s.returning=!!closing;
+     s.portal=portalTile(closing&&!s.leaving?96:85);
+   }
+   filmLayer(reelScreen,surface,s.portal,value,reelScreen.width/reel.clientWidth,matchShot(index,t,s.cuts,still));
+ }
+ const hud=filmOpacity(value);
+ if(s.hud!==hud){reelHud.style.setProperty('--hud',String(hud));s.hud=hud}
+ return index;
+}
 function stopReel(completed=false){
  const s=screening;if(!s)return;
- screening=null;cancelAnimationFrame(s.raf);returnProgress=null;
+ if(completed||motion.matches||document.hidden||s.amount<.045)return finishReel(completed);
+ if(s.leaving)return;
+ if(s.running){
+   s.running=false;s.audio.pause();
+   if(s.manual)s.fallbackTime=s.t;
+ }
+ const started=performance.now();
+ s.leaving={start:started,amount:s.amount,duration:540*max(.28,s.amount)};
+ s.returning=true;
+ s.events.abort();cancelAnimationFrame(s.raf);s.raf=0;
+ reel.classList.add('leaving');reel.focus({preventScroll:true});
+ const exit=()=>{
+   if(s!==screening)return;
+   if(document.hidden||performance.now()-started>=s.leaving.duration||motion.matches)return finishReel(false);
+   drawScreening(s,s.t);s.raf=requestAnimationFrame(exit);
+ };
+ exit();
+}
+
+function finishReel(completed=false){
+ const s=screening;if(!s)return;
+ screening=null;cancelAnimationFrame(s.raf);
+ reel.classList.remove('leaving');reelHud.style.removeProperty('--hud');
+ transport.width=transport.height=1;
  s.events.abort();
  const resume=s.wasPlaying&&!s.muteChosen&&soundtrack.revision===s.revision;
  const carryOn=completed&&resume&&!s.manual&&!s.audio.paused;
@@ -2365,15 +2516,15 @@ function stopReel(completed=false){
 }
 function scheduleReel(){
  const s=screening;
- if(!s||s.raf||!s.running)return;
+ if(!s||s.raf||s.leaving||(!s.running&&s.amount>=1))return;
  s.raf=requestAnimationFrame(()=>{s.raf=0;if(screening===s)paintReel()});
 }
 function paintReel(){
- const s=screening;if(!s)return;
+ const s=screening;if(!s||s.leaving)return;
  const t=clamp(s.manual?s.fallbackTime+(s.running?(performance.now()-s.mark)/1000:0):s.audio.currentTime-s.start,0,30);
  s.t=t;
  if(t>=29.999){stopReel(true);return}
- const index=reelPaint(reelScreen,t,s.cuts,still,motion.matches);
+ const index=drawScreening(s,t);
  if(s.index!==index){
    s.index=index;
    reelPlace.textContent=chapters[index][0];
@@ -2386,18 +2537,11 @@ function paintReel(){
  s.marks.forEach((line,i)=>line.style.transform='scaleX('+clamp((t-s.cuts[i])/(s.cuts[i+1]-s.cuts[i]))+')');
  reelSeek.value=String(t);const elapsed='0:'+String(floor(t)).padStart(2,'0');
  reelSeek.setAttribute('aria-valuetext',elapsed+' of 0:30');reelClock.textContent=elapsed;
- if(t>28.74&&s.running){
-   returnProgress=smooth(28.74,30,t);
-   reel.style.opacity=String(1-smooth(28.74,29.56,t));
-   if(!s.audio.muted&&!s.wasPlaying)s.audio.volume=s.originalGain*(1-smooth(28.86,30,t));
-   requestDraw();
- }else if(returnProgress!==null){
-   returnProgress=null;reel.style.opacity='';s.audio.volume=s.originalGain;requestDraw();
- }
+ if(!s.wasPlaying&&!s.audio.muted)s.audio.volume=s.originalGain*(1-smooth(28.86,30,t));
  scheduleReel();
 }
 function runReel(){
- const s=screening;if(!s)return;
+ const s=screening;if(!s||s.leaving)return;
  s.running=true;s.mark=performance.now();buttonsReel();
  if(!s.manual)s.audio.play().catch(err=>{
     if(s!==screening||!s.running||err.name==='AbortError')return;
@@ -2407,7 +2551,7 @@ function runReel(){
  scheduleReel();
 }
 function pauseReel(){
- const s=screening;if(!s)return;
+ const s=screening;if(!s||s.leaving)return;
  if(s.manual)s.fallbackTime=s.t;
  s.running=false;s.audio.pause();cancelAnimationFrame(s.raf);s.raf=0;buttonsReel();paintReel();
 }
@@ -2419,6 +2563,8 @@ function seekReel(t){
 }
 function launchReel(){
  if(screening||box.open)return;
+ if(active&&!opening){active=null;focus=travel=shiftGoal=0}
+ if(active)return;
  if(!libraryReady){notice('Photos are loading. Try Highlights again in a moment.');return}
  if(!soundtrack?.ready){notice('Music is unavailable. Choose another mix in Music and try again.');return}
  const key=Object.keys(photoCues).find(k=>photoCues[k]===soundtrack.cues);
@@ -2426,7 +2572,7 @@ function launchReel(){
  // Keep the current recording buffered and preserve the visitor's place on an early exit.
  const audio=soundtrack.player,wasPlaying=!audio.paused;
  const events=new AbortController(),signal=events.signal;
- const s=screening={cuts,index:-1,start:edits30[key][0],t:0,audio,wasPlaying,before:audio.currentTime,events,originalGain:audio.volume,originalMute:audio.muted,revision:soundtrack.revision,raf:0,running:false};
+ const s=screening={cuts,arrival:performance.now(),amount:0,index:-1,start:edits30[key][0],t:0,audio,wasPlaying,before:audio.currentTime,events,originalGain:audio.volume,originalMute:audio.muted,revision:soundtrack.revision,raf:0,running:false};
  soundtrack.pause();
  reelMarks.replaceChildren();
  s.marks=chapters.map((row,i)=>{
@@ -2438,7 +2584,7 @@ function launchReel(){
  audio.addEventListener('seeked',()=>{if(s===screening)paintReel()},{signal});
  audio.addEventListener('timeupdate',()=>{if(s===screening&&audio.currentTime>=s.start+30)stopReel(true)},{signal});
  intro=false;lastInput=performance.now();speedX=speedY=kinetic=0;mouse=null;
- reel.showModal();reel.focus({preventScroll:true});boundsReel();paintReel();runReel();
+ paintSoon();s.arrival=performance.now();reel.showModal();reel.focus({preventScroll:true});boundsReel();paintReel();runReel();
 }
 reelStart.onclick=launchReel;
 reelStart.addEventListener('pointerenter',()=>{if(libraryReady)loadStill(85)});
@@ -2448,7 +2594,7 @@ reelSound.onclick=()=>{if(screening){screening.audio.muted=!screening.audio.mute
 reelSeek.oninput=()=>seekReel(+reelSeek.value);
 reel.oncancel=e=>{e.preventDefault();stopReel()};
 reel.onkeydown=e=>{
- e.stopPropagation();if(!screening)return;
+ e.stopPropagation();if(!screening||screening.leaving)return;
  if(e.key==='Escape'){e.preventDefault();stopReel();return}
  if(e.key===' '&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)reelPlay.click()}
  if(['ArrowLeft','ArrowRight'].includes(e.key)){
@@ -2456,9 +2602,9 @@ reel.onkeydown=e=>{
    seekReel(s.cuts[clamp(s.index+(e.key==='ArrowRight'?1:-1),0,chapters.length-1)]);
  }
 };
-document.addEventListener('visibilitychange',()=>{if(screening&&document.hidden)pauseReel()});
-window.addEventListener('resize',()=>{if(screening){boundsReel();paintReel()}});
-window.addEventListener('hashchange',()=>{if(screening)stopReel()});
+document.addEventListener('visibilitychange',()=>{if(screening&&document.hidden){if(screening.leaving)finishReel();else pauseReel()}});
+window.addEventListener('resize',()=>{if(screening){screening.portal=null;boundsReel();paintReel()}});
+window.addEventListener('hashchange',()=>{if(screening)finishReel()});
 
 
 function clearAdvance(){
