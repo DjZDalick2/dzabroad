@@ -447,6 +447,12 @@ a.table-row:hover span:last-child,a.table-row:focus-visible span:last-child{just
  #music-panel .score{margin-top:6px}
  #music-panel .score li{padding-block:8px}
 }
+@media(max-height:344px){
+ #music-panel{padding-block:7px}
+ #music-panel .score{margin-top:2px}
+ #music-panel .score li{padding-block:4px}
+ #music-panel #music-message{margin-top:2px}
+}
 #music-close{width:44px;height:44px}
 #music-mixes button:focus-visible{outline-offset:2px}
 #stage.viewing #note{visibility:hidden}
@@ -962,6 +968,22 @@ function pick(x,y) {
 function routeParts(){
   const [view,encoded='']=location.hash.slice(1).split('?')[0].split('/');
   try{return [view,decodeURIComponent(encoded)]}catch{return [view,'']}
+}
+
+// Collection links use the printed photo number, independent of the shuffled globe.
+function pickURL(tile,alt=false){
+  return '#trips/'+tile.ref.slice(1)+(alt?'?alt=1':'');
+}
+function linkedPick(){
+  const [view,ref]=routeParts();
+  if(view!=='trips'||!ref)return -1;
+  return choiceSlots.findIndex(id=>frames[id].ref==='#'+ref);
+}
+function openPick(button,i){
+  const tile=frames[choiceSlots[i]];
+  rememberRow(button,'pick',tile.id);
+  history.pushState({fromCollection:true},'',pickURL(tile));
+  showPick(i);
 }
 
 const focalOffsets={11:.12,30:.9,57:.78,64:.7,85:.52,99:.66,2:.65,11:.15,30:.7,47:.52,52:.58,57:.66,62:.57,64:.62,72:.25,96:.75,85:.6,124:.95};
@@ -2734,18 +2756,23 @@ function scheduleAdvance(){
 async function showPick(requested,before=false,accent=false){
   const i=mod(requested,choiceSlots.length);
   const tile=frames[choiceSlots[i]];
+  const ticket=++cycle;
   if(!libraryReady){
     try{await library()}catch{notice('Could not load photos. Please reload.');return}
+    if(ticket!==cycle)return;
   }
   if(!tile.large){
     if(box.open)box.close();
     return;
   }
   clearAdvance();
-  const ticket=++cycle;
   currentPick=i;
   const pair=tile.original?originals.get(i):null;
   showBefore=!!pair&&before;
+  if(linkedPick()>=0){
+    const href=pickURL(tile,showBefore);
+    if(location.hash!==href)history.replaceState(history.state,'',href);
+  }
   compare.hidden=!pair;
   compare.textContent=showBefore?'Main':'Alternate';
   const [date,desc,locationName]=showBefore?pair[1]:details[i],initial=tile.original;
@@ -2783,9 +2810,15 @@ async function showPick(requested,before=false,accent=false){
   expanded.dataset.loaded='yes';scheduleAdvance();
 }
 function closeSlides(){
+  if(box.open)return;
   stopFilm();box.classList.remove('film-mode');
   ++cycle;releaseSync();setPlaying(false);slides.clear();expanded.removeAttribute('src');
   expanded.removeAttribute('data-loaded');resetIdle();
+  if(linkedPick()<0)return;
+  if(history.state?.fromCollection){history.back();return}
+  // A shared URL may be the visitor's first page. Keep Close on the site.
+  history.replaceState({row:{kind:'pick',id:choiceSlots[currentPick]}},'','#trips');
+  route();
 }
 box.addEventListener('close',closeSlides);
 play.onclick=()=>setPlaying(!playing);
@@ -2814,6 +2847,12 @@ $('#go').onclick=e=>{
   e.preventDefault();
   const tile=frames[choiceSlots[currentPick]];
   if(!$('#index').hidden){
+    if(history.state?.fromCollection){
+      history.replaceState({origin:'collection'},'',frameURL(tile));
+      route();
+      return;
+    }
+    if(linkedPick()>=0)history.replaceState(null,'','#trips');
     const item=$('[data-pick="'+tile.id+'"]').parentElement;
     rememberRow(item,'pick',tile.id);
     visitFrame(tile,'collection');
@@ -2849,7 +2888,7 @@ for(const [i,id] of choiceSlots.entries()){
   entry.innerHTML='<span data-pick="'+id+'" class="blank"></span><span class="legend"><span><span class="ref">'+frames[id].ref+'</span> '+frames[id].place.name+'</span><span class="date"></span></span>';
   entry.querySelector('.date').textContent=details[i][0];
   entry.setAttribute('aria-label',frames[id].ref+' '+frames[id].place.name+' · '+details[i][0]);
-  entry.onclick=()=>showPick(i);
+  entry.onclick=()=>openPick(entry,i);
   cover(entry.firstChild,frames[id]);
   $('.picks').append(entry);
 }
@@ -2899,6 +2938,7 @@ function album(trip){
   });
 }
 function route(){
+  ++cycle;
   if(box.open)box.close();
   setMenu(false);preview.style.opacity='0';
   const [view,id]=routeParts();
@@ -2929,6 +2969,8 @@ function route(){
     if(trip)album(trip);
     if(panel==='about')sheet.scrollTop=0;
     else restoreRow(panel,view==='destinations'?id:null);
+    const pick=linkedPick();
+    if(pick>=0)showPick(pick,new URLSearchParams(location.hash.split('?')[1]).get('alt')==='1');
   }
 }
 $('#previous').onclick=()=>step(-1);
