@@ -1,0 +1,156 @@
+name: Chrome gallery QA
+on:
+  push:
+    branches: ['qa/chrome-4ca4fdb']
+permissions: {}
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check 13 screen sizes on the public site
+        shell: bash
+        run: |
+          google-chrome --version
+          npm install --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.54.2
+          node <<'NODE'
+          const { chromium } = require('playwright-core');
+          const assert = require('node:assert/strict');
+          const { createHash } = require('node:crypto');
+          const url = 'https://djzdalick2.github.io/dzabroad/';
+          const sizes = [
+            [320,568], [375,667], [390,844], [393,852], [402,874], [430,932],
+            [568,320], [667,375], [812,375], [844,390], [852,393], [915,412], [768,1024],
+          ];
+          const expected = {
+            top: ['brand', 'sound-toggle', 'music-open'],
+            'music-panel': ['music-close', 'score-toggle', 'eclipse', 'blue', 'score', 'music-seek', 'music-toggle'],
+            reel: ['reel-toggle', 'reel-close', 'reel-audio', 'reel-seek'],
+            lightbox: ['slide-sound', 'compare', 'play', 'done', 'slide-seek', 'back', 'go', 'forward'],
+          };
+          function measure({ id, width, height, required }) {
+            const root = document.getElementById(id);
+            const problems = [];
+            const info = [];
+            const controls = [];
+            const $ = sel => root.querySelector(sel);
+            if (innerWidth !== width || innerHeight !== height) problems.push('viewport did not resize');
+            if (id !== 'top' && !root.open) problems.push('dialog closed');
+            for (const el of root.querySelectorAll('button, a, input[type=range], label')) {
+              const r = el.getBoundingClientRect();
+              if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue;
+              const key = el.id || el.dataset.mix || el.textContent.trim().slice(0,14);
+              if (r.left < -0.5 || r.right > width + 0.5 || r.top < -0.5 || r.bottom > height + 0.5)
+                problems.push('clipped ' + key);
+              for (const [other, b] of controls) {
+                const overlap = (p,q) => Math.min(r[q],b[q]) - Math.max(r[p],b[p]);
+                if (overlap('left','right') > 1 && overlap('top','bottom') > 1)
+                  problems.push(key + ' overlaps ' + other);
+              }
+              controls.push([key,r]);
+            }
+            for (const key of required) {
+              if (!controls.some(([name]) => key === name)) problems.push('missing ' + key);
+            }
+            const dx = root.scrollWidth - root.clientWidth;
+            const dy = root.scrollHeight - root.clientHeight;
+            if (dx > 1 || dy > 1) problems.push('overflow ' + dx + '/' + dy);
+            if (id === 'music-panel') {
+              const total = $('#music-duration').innerText;
+              const status = $('#music-message').innerText;
+              if (total !== '2:45' || $('#score-length').innerText !== total ||
+                  !$('#music-seek').getAttribute('aria-valuetext')?.endsWith(total))
+                problems.push('Eclipse duration');
+              if (!status.includes('Paused') || !status.includes('Eclipse')) problems.push('paused status');
+              info.push('scroll=' + dx + '/' + dy, 'shortest=' + Math.min(...controls.map(([k,r]) => r.height)), total);
+            }
+            if (id === 'reel' && $('#reel-toggle').getAttribute('aria-label') !== 'Play highlights')
+              problems.push('Highlights not paused');
+            if (id === 'lightbox') {
+              const timeline = $('#slide-seek');
+              const needle = $('.elapsed').getBoundingClientRect().width / $('.rail').getBoundingClientRect().width * Number(timeline.max);
+              if (!Number.isFinite(needle) || Math.abs(needle - Number(timeline.value)) > .08) problems.push('timeline');
+              if ($('#compare').textContent !== 'Alternate' || $('#play').textContent !== 'Play') problems.push('still controls');
+              info.push('time=' + timeline.value + ' bar=' + needle.toFixed(2));
+            }
+            return { problems, info };
+          }
+
+          async function main() {
+            const browser = await chromium.launch({channel:'chrome', headless:true});
+            try {
+              console.log('Google Chrome', browser.version(), new Date().toISOString(), url);
+              const p = await browser.newPage({viewport:{width:390,height:844}});
+              p.setDefaultTimeout(18000);
+              const errors = [];
+              p.on('pageerror', e => errors.push(e.name));
+              const reply = await p.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
+              assert.equal(reply.status(), 200);
+              const html = await reply.body();
+              const blob = createHash('sha1').update('blob ' + html.length + '\0').update(html).digest('hex');
+              console.log('Live index.html',blob);
+              assert.equal(blob, '37ec41a2d58fab06d31f4ab48e1b2030c55e56cb');
+              const click = sel => p.locator(sel).click();
+              const wait = sel => p.locator(sel).waitFor({state:'visible'});
+              const checked = [];
+              async function sweep(id) {
+                for (const [width,height] of sizes) {
+                  await p.setViewportSize({width,height});
+                  await p.waitForTimeout(430);
+                  const input = {id,width,height,required:expected[id]};
+                  let result = await p.evaluate(measure,input);
+                  if (result.problems.length) {
+                    console.log('Recheck', id,width,height,result.problems);
+                    await p.waitForTimeout(700);
+                    result = await p.evaluate(measure,input);
+                  }
+                  const pass = !result.problems.length;
+                  checked.push(pass);
+                  console.log(pass ? 'PASS' : 'FAIL', id, width+'x'+height, result.problems.join(', '), result.info.join(' '));
+                }
+                await p.setViewportSize({width:390,height:844});
+                await p.waitForTimeout(450);
+              }
+              await p.evaluate(() => document.fonts.ready.then(() => true));
+              await wait('#music-open');
+              await wait('#stage:not(.waiting)');
+              await sweep('top');
+              await click('#music-open');
+              await click('[data-mix=eclipse]');
+              await wait('#music-seek');
+              if (!await p.locator('#music-toggle.on').isVisible()) await click('#music-toggle');
+              await wait('#music-toggle.on');
+              await click('#music-toggle');
+              await sweep('music-panel');
+              await click('#music-close');
+              await click('#highlights');
+              await wait('#reel-toggle[aria-label="Pause highlights"]');
+              await p.waitForTimeout(1100);
+              await click('#reel-toggle');
+              await wait('#reel-toggle[aria-label="Play highlights"]');
+              await sweep('reel');
+              await click('#reel-close');
+              await p.locator('#reel').waitFor({state:'hidden'});
+              await click('#toggle');
+              await click('#menu [data-slides]');
+              await click('#skip-intro');
+              await wait('#compare');
+              await click('#play');
+              await sweep('lightbox');
+              const before = await p.locator('#slide-seek').inputValue();
+              await click('#compare');
+              assert.equal(await p.locator('#compare').textContent(),'Main');
+              assert.equal(await p.locator('#slide-seek').inputValue(),before);
+              await click('#compare');
+              assert.equal(await p.locator('#compare').textContent(),'Alternate');
+              await click('#done');
+              console.log('Alternate/Main stable. Checks passed:', checked.filter(Boolean).length, '/', checked.length);
+              console.log('Page errors:',errors.length);
+              assert.equal(checked.filter(Boolean).length,52);
+              assert.deepEqual(errors,[]);
+            } finally {
+              await browser.close();
+            }
+          }
+          main().catch(err=>{console.error(err); process.exitCode=1;});
+          NODE
